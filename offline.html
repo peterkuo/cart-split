@@ -1,0 +1,4579 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="拆單算券機 — 網購大檔多張滿額折價券與免運門檻最佳拆單組合計算器，純前端離線零上傳。Cart Split optimizer for coupon thresholds and free shipping.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="拆單算券機 · Cart Split">
+  <meta property="og:description" content="多張滿額折價券與免運門檻的最佳拆單組合計算器。3 步完成，純本機運算零上傳。">
+  <title>拆單算券機</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f4ee;
+  --surface: #fffefa;
+  --surface-alt: #f0eee6;
+  --ink: #26302a;
+  --muted: #56625a;
+  --accent: #2f5a47;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6eee8;
+  --warn: #7d4c17;
+  --warn-soft: #f6eee2;
+  --line: #dedcd2;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 5.5svh, 64px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 28px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.shell {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand-group strong {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  font-size: 0.86rem;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.author-tag {
+  opacity: 0.85;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+  min-height: var(--tap-min);
+}
+
+button, select, #offline {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  padding-inline: 10px;
+  font-size: 0.95rem;
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.ico {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+/* Error recovery banner */
+.error-banner {
+  background: var(--warn-soft);
+  border: 1px solid #d9c3a7;
+  color: var(--warn);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.error-banner p { margin: 0 0 8px; }
+.error-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Main two-column responsive layout */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.input-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.result-column {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.head-tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Button variants */
+.btn-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-soft {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  padding-inline: 10px;
+}
+
+.btn-ghost:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+/* Inputs */
+textarea, input[type="text"], input[type="number"] {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 9px 11px;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.98rem;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 60px;
+  line-height: 1.45;
+}
+
+.bulk-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.inline-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) auto;
+  gap: 8px;
+}
+
+.summary-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.num-text {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cart item chips */
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 2px 3px 2px 10px;
+  max-width: 100%;
+  font-size: 0.88rem;
+}
+
+.item-chip .item-text {
+  overflow-wrap: anywhere;
+}
+
+.item-chip .item-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-remove {
+  min-width: 34px;
+  min-height: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.chip-remove:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.empty-note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Step 2: Shipping & Coupons */
+.sub-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sub-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.shipping-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.field input {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.preset-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+
+.preset-btn:hover {
+  border-color: var(--accent);
+}
+
+.custom-panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--bg);
+}
+
+.custom-panel summary {
+  min-height: var(--tap-min);
+  display: list-item;
+  padding-block: 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.custom-panel[open] {
+  padding-bottom: 12px;
+}
+
+.coupon-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seg-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  min-height: 40px;
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 0.9rem;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.coupon-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preview-note {
+  font-size: 0.86rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Selected coupons list */
+.coupon-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.coupon-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 6px 8px;
+  background: var(--bg);
+}
+
+.coupon-row.disabled {
+  opacity: 0.56;
+}
+
+.coupon-toggle {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.coupon-desc {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.qty-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.qty-btn {
+  min-width: 34px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 1rem;
+}
+
+.qty-val {
+  min-width: 24px;
+  text-align: center;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Step 3: Results */
+.badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.badge.heuristic {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.kpi-panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kpi-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kpi-label {
+  font-size: 0.92rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.kpi-value {
+  font-size: clamp(1.85rem, 4.5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.kpi-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.accent-text {
+  color: var(--accent);
+}
+
+.compare-pill {
+  align-self: flex-start;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.compare-pill.neutral {
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.action-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action-bar button {
+  font-size: 0.9rem;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.order-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.order-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.order-coupon-tag {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.order-coupon-tag.none {
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.order-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-block: 1px dashed var(--line);
+  padding-block: 8px;
+  font-size: 0.92rem;
+}
+
+.order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-items .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.order-meta .pay {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.order-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hint-line {
+  font-size: 0.83rem;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-radius: 8px;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+}
+
+.unused-block {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.unused-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.unused-tag {
+  font-size: 0.8rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--bg);
+}
+
+/* Fixed non-shifting toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  max-width: min(92vw, 28rem);
+  text-align: center;
+  z-index: 50;
+  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(38, 48, 42, 0.22);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: rgba(38, 45, 41, 0.34);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 1rem 0 0.3rem; font-size: 0.96rem; }
+dialog p { margin: 0.35rem 0; font-size: 0.93rem; line-height: 1.55; overflow-wrap: anywhere; }
+
+.help-section {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  accent-color: var(--accent);
+}
+
+#offline {
+  width: 100%;
+  margin-top: 0.9rem;
+  text-decoration: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  margin-top: 0.8rem;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; font-size: 0.92rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  color: inherit; background: var(--surface-alt); border: 1px solid var(--line);
+  text-decoration: none; padding: 8px 12px; border-radius: 10px;
+  min-width: 48px; min-height: 44px; text-align: center;
+}
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+footer a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+}
+
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Responsive adjustments */
+@media (max-width: 860px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .result-column {
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .card { padding: 13px; }
+  .bulk-box { grid-template-columns: minmax(0, 1fr); }
+  .inline-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr); }
+  .inline-row button { grid-column: 1 / -1; }
+  .action-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .action-bar button:first-child { grid-column: 1 / -1; }
+  .topbar { align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">拆單算券機</strong>
+        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="語言"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <p data-text="errorRecovery">發生未預期的錯誤，可重新載入或重設本機暫存資料。</p>
+      <div class="error-actions">
+        <button id="reloadPage" type="button" data-text="reloadBtn">重新載入</button>
+        <button id="resetAllData" type="button" data-text="resetDataBtn">重設資料</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="input-column">
+        <!-- Step 1: Cart Items -->
+        <section class="card" aria-labelledby="step1Heading">
+          <div class="card-head">
+            <h2 id="step1Heading" data-text="step1Title">1. 購物車商品</h2>
+            <div class="head-tools">
+              <button id="loadSample" type="button" class="btn-soft">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                <span data-text="sampleBtn">雙 11 範例</span>
+              </button>
+              <button id="clearItems" type="button" class="btn-ghost" data-text="clear">清空</button>
+            </div>
+          </div>
+
+          <div class="bulk-box">
+            <textarea id="bulkInput" rows="2" inputmode="text" placeholder="一次貼上金額，或每行「品名 金額」（空白／換行／逗號皆可）" aria-label="快速貼上商品金額"></textarea>
+            <button id="addBulk" type="button" class="btn-accent">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span data-text="bulkAdd">加入清單</span>
+            </button>
+          </div>
+
+          <form id="singleItemForm" class="inline-row">
+            <input id="itemName" type="text" maxlength="32" placeholder="品名（選填）" aria-label="品名">
+            <input id="itemPrice" type="number" min="1" max="10000000" step="1" inputmode="numeric" placeholder="金額" aria-label="金額">
+            <button type="submit" class="btn-soft" data-text="addOne">新增</button>
+          </form>
+
+          <div class="summary-strip">
+            <span id="cartSummary" class="num-text"></span>
+            <button id="undoClear" type="button" class="btn-ghost" data-text="undo" hidden>復原</button>
+          </div>
+
+          <ul id="itemList" class="item-list" aria-live="polite"></ul>
+          <p id="emptyCartHint" class="empty-note" data-text="emptyCartHint">尚未加入商品，可貼上金額或點「雙 11 範例」一鍵試算。</p>
+        </section>
+
+        <!-- Step 2: Coupons & Shipping -->
+        <section class="card" aria-labelledby="step2Heading">
+          <div class="card-head">
+            <h2 id="step2Heading" data-text="step2Title">2. 折價券與免運</h2>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-label" data-text="shippingTitle">免運門檻與單筆運費</div>
+            <div class="shipping-row">
+              <label class="field">
+                <span data-text="freeThresholdLabel">滿額免運</span>
+                <input id="freeThreshold" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="499">
+              </label>
+              <label class="field">
+                <span data-text="shippingFeeLabel">單筆運費</span>
+                <input id="shippingFee" type="number" min="0" max="10000" step="1" inputmode="numeric" value="60">
+              </label>
+            </div>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-label" data-text="presetTitle">常用快捷券</div>
+            <div id="presetChips" class="chip-grid"></div>
+          </div>
+
+          <details id="customCouponPanel" class="custom-panel">
+            <summary data-text="customCoupon">自訂折價券</summary>
+            <form id="couponForm" class="coupon-form">
+              <div class="seg-row" role="radiogroup">
+                <button id="typeAmount" type="button" class="seg-btn active" aria-pressed="true" data-text="couponTypeAmount">滿額折元</button>
+                <button id="typePercent" type="button" class="seg-btn" aria-pressed="false" data-text="couponTypePercent">滿額打折</button>
+              </div>
+              <div class="coupon-inputs">
+                <label class="field">
+                  <span data-text="minSpendLabel">滿</span>
+                  <input id="cMinSpend" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="1000">
+                </label>
+                <label class="field">
+                  <span id="cValueLabel" data-text="valueAmountLabel">折（元）</span>
+                  <input id="cValue" type="number" min="1" max="10000000" step="1" inputmode="numeric" value="120">
+                </label>
+                <label class="field">
+                  <span data-text="capLabel">折抵上限（選填）</span>
+                  <input id="cCap" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="0">
+                </label>
+                <label class="field">
+                  <span data-text="qtyLabel">張數</span>
+                  <input id="cQty" type="number" min="1" max="10" step="1" inputmode="numeric" value="1">
+                </label>
+              </div>
+              <div class="form-foot">
+                <span id="couponPreview" class="preview-note num-text"></span>
+                <button id="addCoupon" type="submit" class="btn-accent" data-text="addCoupon">加入折價券</button>
+              </div>
+            </form>
+          </details>
+
+          <div class="sub-block">
+            <div class="sub-label" data-text="activeCouponsTitle">現有折價券</div>
+            <ul id="couponList" class="coupon-list"></ul>
+            <p id="noCouponsHint" class="empty-note" data-text="noCoupons" hidden>尚未選券，目前僅依免運門檻計算。</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Step 3: Optimization Results -->
+      <section class="card result-column" aria-labelledby="step3Heading">
+        <div class="card-head">
+          <h2 id="step3Heading" data-text="step3Title">3. 最省拆單方案</h2>
+          <span id="solverBadge" class="badge" hidden></span>
+        </div>
+
+        <div id="resultSummary" class="kpi-panel">
+          <div class="kpi-main">
+            <span class="kpi-label" data-text="resultPayable">總實付</span>
+            <output id="totalPayable" class="kpi-value num-text" dir="ltr">$0</output>
+          </div>
+          <div class="kpi-sub">
+            <div><span data-text="resultSaved">總共省下</span> <strong id="totalSaved" class="num-text accent-text" dir="ltr">$0</strong></div>
+            <div><span data-text="resultDiscount">折價券折抵</span> <span id="totalDiscount" class="num-text" dir="ltr">-$0</span></div>
+            <div><span data-text="resultShipping">總運費</span> <span id="totalShipping" class="num-text" dir="ltr">$0</span></div>
+          </div>
+          <div id="singleCompare" class="compare-pill" hidden></div>
+        </div>
+
+        <div class="action-bar">
+          <button id="copyPlan" type="button" class="btn-accent">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span data-text="copyPlan">複製方案</span>
+          </button>
+          <button id="sharePlan" type="button" class="btn-soft">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span data-text="sharePlan">分享試算</span>
+          </button>
+          <button id="downloadTxt" type="button" class="btn-soft">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-text="downloadTxt">下載清單</span>
+          </button>
+        </div>
+
+        <div id="orderList" class="order-list" aria-live="polite"></div>
+
+        <div id="unusedSection" class="unused-block" hidden>
+          <div class="sub-label" data-text="unusedTitle">未用折價券</div>
+          <div id="unusedList" class="unused-tags"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" class="icon-btn" aria-label="關閉">×</button>
+    </form>
+
+    <section class="help-section">
+      <p id="helpIntroText" data-text="helpIntro"></p>
+      <p id="helpAlgoText" data-text="helpAlgo"></p>
+      <p id="helpPrivacyText" data-text="helpPrivacy"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="helpPrefs">計算偏好設定</h3>
+      <label class="check-row">
+        <input id="shipAfterDiscount" type="checkbox" checked>
+        <span data-text="shipAfterLabel">以折抵後金額判定免運（保守估算）</span>
+      </label>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+        <span id="otherAppsLink" class="offline-link-note"><span data-text="otherApps">查看 TaiOne 的其他應用程式 ↗</span> <span dir="ltr">(https://peterkuo.github.io/webApps/)</span></span>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Cart Split",
+    "otherApps": "More apps by TaiOne ↗",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "step1Title": "1. Cart items",
+    "step2Title": "2. Coupons & shipping",
+    "step3Title": "3. Best split plan",
+    "sampleBtn": "Double 11 demo",
+    "bulkPlaceholder": "Paste prices or “Item 1290”, separated by spaces or newlines",
+    "bulkAdd": "Add batch",
+    "itemNamePlaceholder": "Item name (optional)",
+    "itemPricePlaceholder": "Price",
+    "addOne": "Add",
+    "cartSummary": "{n} items · Subtotal {total}",
+    "undo": "Undo",
+    "emptyCartHint": "Add items above or tap Double 11 demo to see the optimal split.",
+    "remove": "Remove",
+    "shippingTitle": "Shipping & free threshold",
+    "shippingFeeLabel": "Per-order fee",
+    "freeThresholdLabel": "Free over",
+    "shipAfterLabel": "Check free shipping after coupon discount",
+    "presetTitle": "Quick coupon templates",
+    "customCoupon": "Custom coupon",
+    "couponTypeAmount": "Amount off",
+    "couponTypePercent": "Percent off",
+    "minSpendLabel": "Min spend",
+    "valueAmountLabel": "Off ($)",
+    "valuePercentLabel": "Off (%)",
+    "capLabel": "Max off (opt.)",
+    "qtyLabel": "Qty",
+    "addCoupon": "Add coupon",
+    "activeCouponsTitle": "Selected coupons",
+    "noCoupons": "No coupons selected. Optimizing for shipping only.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · {pct}% off",
+    "couponRuleCap": " (cap {cap})",
+    "resultPayable": "Total payable",
+    "resultSaved": "Total saved",
+    "resultDiscount": "Coupon discount",
+    "resultShipping": "Shipping",
+    "vsSingleBetter": "Saves {diff} more than 1 order",
+    "vsSingleSame": "Single order is best",
+    "modeExact": "Exact optimal",
+    "modeHeuristic": "Fast heuristic",
+    "orderLabel": "Order {n}",
+    "orderSubtotal": "Subtotal",
+    "orderDiscount": "Discount",
+    "orderShipping": "Shipping",
+    "orderFreeShip": "Free",
+    "orderPayable": "Pay",
+    "noCouponUsed": "No coupon",
+    "hintShipping": "Add {gap} for free shipping (save {gain})",
+    "hintCoupon": "Add {gap} to use “{name}” (save ~{gain} more)",
+    "unusedTitle": "Unused coupons",
+    "copyPlan": "Copy plan",
+    "sharePlan": "Share link",
+    "downloadTxt": "Save .txt",
+    "copiedToast": "Plan copied to clipboard",
+    "sharedToast": "Share link copied",
+    "clearedToast": "Cleared. Tap Undo to restore.",
+    "invalidPriceToast": "Enter a price greater than 0",
+    "invalidCouponToast": "Enter valid threshold and discount values",
+    "parsedToast": "Added {n} items",
+    "helpIntro": "Three steps: paste cart prices, pick coupons and shipping threshold, and get the lowest-cost order split. Everything runs locally on your device.",
+    "helpAlgo": "Up to 14 items use exact dynamic programming for a guaranteed global optimum. Above 14 items, a deterministic multi-start heuristic runs fast without freezing. Percentage discounts round down conservatively.",
+    "helpPrefs": "Calculation preferences",
+    "helpPrivacy": "Zero uploads. Shared links store data only in the URL #fragment and never hit a server.",
+    "errorRecovery": "Something went wrong. You can reload or reset saved local data.",
+    "reloadBtn": "Reload",
+    "resetDataBtn": "Reset data",
+    "toggleCoupon": "Toggle coupon",
+    "itemCountUnit": "items"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "拆單算券機",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清空",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "step1Title": "1. 購物車商品",
+    "step2Title": "2. 折價券與免運",
+    "step3Title": "3. 最省拆單方案",
+    "sampleBtn": "雙 11 範例",
+    "bulkPlaceholder": "一次貼上金額，或每行「品名 金額」（空白／換行／逗號皆可）",
+    "bulkAdd": "加入清單",
+    "itemNamePlaceholder": "品名（選填）",
+    "itemPricePlaceholder": "金額",
+    "addOne": "新增",
+    "cartSummary": "共 {n} 件 · 原價 {total}",
+    "undo": "復原",
+    "emptyCartHint": "尚未加入商品，可貼上金額或點「雙 11 範例」一鍵試算。",
+    "remove": "移除",
+    "shippingTitle": "免運門檻與單筆運費",
+    "shippingFeeLabel": "單筆運費",
+    "freeThresholdLabel": "滿額免運",
+    "shipAfterLabel": "以折抵後金額判定免運（保守估算）",
+    "presetTitle": "常用快捷券",
+    "customCoupon": "自訂折價券",
+    "couponTypeAmount": "滿額折元",
+    "couponTypePercent": "滿額打折",
+    "minSpendLabel": "滿",
+    "valueAmountLabel": "折（元）",
+    "valuePercentLabel": "折扣 %（10=9折）",
+    "capLabel": "折抵上限（選填）",
+    "qtyLabel": "張數",
+    "addCoupon": "加入折價券",
+    "activeCouponsTitle": "現有折價券",
+    "noCoupons": "尚未選券，目前僅依免運門檻計算。",
+    "couponRuleAmount": "滿 {min} 折 {val}",
+    "couponRulePercent": "滿 {min} 打 {fold} 折",
+    "couponRuleCap": "（上限 {cap}）",
+    "resultPayable": "總實付",
+    "resultSaved": "總共省下",
+    "resultDiscount": "折價券折抵",
+    "resultShipping": "總運費",
+    "vsSingleBetter": "比整車一單多省 {diff}",
+    "vsSingleSame": "建議合併 1 單下單",
+    "modeExact": "精確最佳解",
+    "modeHeuristic": "高效近似解",
+    "orderLabel": "第 {n} 單",
+    "orderSubtotal": "商品小計",
+    "orderDiscount": "折價券折抵",
+    "orderShipping": "運費",
+    "orderFreeShip": "免運",
+    "orderPayable": "本單實付",
+    "noCouponUsed": "未使用折價券",
+    "hintShipping": "還差 {gap} 達免運（省 {gain}）",
+    "hintCoupon": "還差 {gap} 可用「{name}」再省約 {gain}",
+    "unusedTitle": "未用折價券",
+    "copyPlan": "複製方案",
+    "sharePlan": "分享試算",
+    "downloadTxt": "下載清單",
+    "copiedToast": "已複製拆單清單",
+    "sharedToast": "已複製分享連結",
+    "clearedToast": "已清空，點「復原」可還原",
+    "invalidPriceToast": "請輸入大於 0 的金額",
+    "invalidCouponToast": "請輸入有效的門檻與折扣",
+    "parsedToast": "已加入 {n} 件商品",
+    "helpIntro": "只要 **3 步**：貼上商品金額、勾選現有折價券與免運門檻，瀏覽器立刻算出最省的拆單組合。資料只留在本機，零上傳。",
+    "helpAlgo": "**14 件以內**採精確動態規劃保證最省解；**超過 14 件**自動切換高效啟發式演算法不卡頓。百分比折扣無條件捨去至整數元，保守估算。",
+    "helpPrefs": "計算偏好設定",
+    "helpPrivacy": "分享試算連結僅將資料寫入網址 `#` 片段，**不會傳送到任何伺服器**，離線單檔亦可完整試算。",
+    "errorRecovery": "發生未預期的錯誤，可重新載入或重設本機暫存資料。",
+    "reloadBtn": "重新載入",
+    "resetDataBtn": "重設資料",
+    "toggleCoupon": "啟用或停用此券",
+    "itemCountUnit": "件"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "拆单算券机",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清空",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "step1Title": "1. 购物车商品",
+    "step2Title": "2. 优惠券与包邮",
+    "step3Title": "3. 最省拆单方案",
+    "sampleBtn": "双 11 示例",
+    "bulkPlaceholder": "一次粘贴金额，或每行“品名 金额”（空格/换行/逗号均可）",
+    "bulkAdd": "加入清单",
+    "itemNamePlaceholder": "品名（选填）",
+    "itemPricePlaceholder": "金额",
+    "addOne": "添加",
+    "cartSummary": "共 {n} 件 · 原价 {total}",
+    "undo": "撤销",
+    "emptyCartHint": "尚未添加商品，可粘贴金额或点“双 11 示例”试算。",
+    "remove": "移除",
+    "shippingTitle": "包邮门槛与单笔运费",
+    "shippingFeeLabel": "单笔运费",
+    "freeThresholdLabel": "满额包邮",
+    "shipAfterLabel": "按折后金额判断是否包邮",
+    "presetTitle": "常用快捷券",
+    "customCoupon": "自定义优惠券",
+    "couponTypeAmount": "满减",
+    "couponTypePercent": "满折",
+    "minSpendLabel": "满",
+    "valueAmountLabel": "减",
+    "valuePercentLabel": "折扣%（10=9折）",
+    "capLabel": "封顶（选填）",
+    "qtyLabel": "张数",
+    "addCoupon": "添加优惠券",
+    "activeCouponsTitle": "现有优惠券",
+    "noCoupons": "尚未选券，当前仅按包邮门槛计算。",
+    "couponRuleAmount": "满 {min} 减 {val}",
+    "couponRulePercent": "满 {min} 打 {fold} 折",
+    "couponRuleCap": "（封顶 {cap}）",
+    "resultPayable": "总实付",
+    "resultSaved": "共节省",
+    "resultDiscount": "优惠券抵扣",
+    "resultShipping": "总运费",
+    "vsSingleBetter": "比合单多省 {diff}",
+    "vsSingleSame": "建议合并 1 单",
+    "modeExact": "精确最优解",
+    "modeHeuristic": "高效近似解",
+    "orderLabel": "第 {n} 单",
+    "orderSubtotal": "商品小计",
+    "orderDiscount": "抵扣",
+    "orderShipping": "运费",
+    "orderFreeShip": "包邮",
+    "orderPayable": "本单实付",
+    "noCouponUsed": "未使用优惠券",
+    "hintShipping": "还差 {gap} 包邮（省 {gain}）",
+    "hintCoupon": "还差 {gap} 可用“{name}”多省约 {gain}",
+    "unusedTitle": "未用优惠券",
+    "copyPlan": "复制方案",
+    "sharePlan": "分享试算",
+    "downloadTxt": "下载清单",
+    "copiedToast": "已复制拆单清单",
+    "sharedToast": "已复制分享链接",
+    "clearedToast": "已清空，点“撤销”可还原",
+    "invalidPriceToast": "请输入大于 0 的金额",
+    "invalidCouponToast": "请输入有效的门槛与折扣",
+    "parsedToast": "已添加 {n} 件商品",
+    "helpIntro": "只需 3 步：粘贴商品金额、选择优惠券与包邮门槛，即可在本地算出最省拆单方案。",
+    "helpAlgo": "14 件以内采用精确动态规划保证最优解；超过 14 件自动启用高效启发式算法。折扣金额向下取整。",
+    "helpPrefs": "计算偏好设置",
+    "helpPrivacy": "分享链接仅保存在网址 # 片段中，不会上传到任何服务器。",
+    "errorRecovery": "发生意外错误，可重新加载或重置本地数据。",
+    "reloadBtn": "重新加载",
+    "resetDataBtn": "重置数据",
+    "toggleCoupon": "启用或停用此券",
+    "itemCountUnit": "件"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "注文分割クーポン計算",
+    "otherApps": "TaiOne の他のアプリ ↗",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "step1Title": "1. 商品リスト",
+    "step2Title": "2. クーポンと送料",
+    "step3Title": "3. 最適な分割案",
+    "sampleBtn": "サンプル",
+    "bulkPlaceholder": "金額または「商品名 金額」を貼り付け",
+    "bulkAdd": "まとめて追加",
+    "itemNamePlaceholder": "商品名（任意）",
+    "itemPricePlaceholder": "金額",
+    "addOne": "追加",
+    "cartSummary": "{n} 点 · 合計 {total}",
+    "undo": "元に戻す",
+    "emptyCartHint": "金額を入力するかサンプルをお試しください。",
+    "remove": "削除",
+    "shippingTitle": "送料と送料無料ライン",
+    "shippingFeeLabel": "送料",
+    "freeThresholdLabel": "送料無料",
+    "shipAfterLabel": "割引後金額で送料無料を判定",
+    "presetTitle": "定番クーポン",
+    "customCoupon": "カスタムクーポン",
+    "couponTypeAmount": "定額割引",
+    "couponTypePercent": "％割引",
+    "minSpendLabel": "条件金額",
+    "valueAmountLabel": "割引額",
+    "valuePercentLabel": "割引％",
+    "capLabel": "上限（任意）",
+    "qtyLabel": "枚数",
+    "addCoupon": "追加",
+    "activeCouponsTitle": "選択中クーポン",
+    "noCoupons": "クーポンなし（送料のみで最適化）",
+    "couponRuleAmount": "{min}以上 −{val}",
+    "couponRulePercent": "{min}以上 {pct}%OFF",
+    "couponRuleCap": "（上限 {cap}）",
+    "resultPayable": "支払総額",
+    "resultSaved": "合計お得額",
+    "resultDiscount": "割引合計",
+    "resultShipping": "送料合計",
+    "vsSingleBetter": "1回注文より {diff} お得",
+    "vsSingleSame": "まとめ注文が最適",
+    "modeExact": "厳密最適解",
+    "modeHeuristic": "高速近似解",
+    "orderLabel": "注文 {n}",
+    "orderSubtotal": "小計",
+    "orderDiscount": "割引",
+    "orderShipping": "送料",
+    "orderFreeShip": "無料",
+    "orderPayable": "支払額",
+    "noCouponUsed": "クーポンなし",
+    "hintShipping": "あと {gap} で送料無料（{gain} お得）",
+    "hintCoupon": "あと {gap} で「{name}」（約 {gain} お得）",
+    "unusedTitle": "未使用クーポン",
+    "copyPlan": "コピー",
+    "sharePlan": "共有リンク",
+    "downloadTxt": ".txt 保存",
+    "copiedToast": "コピーしました",
+    "sharedToast": "共有リンクをコピーしました",
+    "clearedToast": "消去しました。「元に戻す」で復元",
+    "invalidPriceToast": "0 より大きい金額を入力してください",
+    "invalidCouponToast": "有効な条件と割引を入力してください",
+    "parsedToast": "{n} 点追加しました",
+    "helpIntro": "金額とクーポンを入れるだけで最安の注文分割を端末内で計算します。",
+    "helpAlgo": "14点以下は厳密DP、15点以上は高速ヒューリスティックで計算します。",
+    "helpPrefs": "計算設定",
+    "helpPrivacy": "データはサーバーに送信されません。",
+    "errorRecovery": "エラーが発生しました。再読み込みまたは初期化してください。",
+    "reloadBtn": "再読み込み",
+    "resetDataBtn": "リセット",
+    "toggleCoupon": "有効/無効切替",
+    "itemCountUnit": "点"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "주문 분할 쿠폰 계산기",
+    "otherApps": "TaiOne의 다른 앱 ↗",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "step1Title": "1. 장바구니 상품",
+    "step2Title": "2. 쿠폰 및 배송비",
+    "step3Title": "3. 최적 분할안",
+    "sampleBtn": "예시 불러오기",
+    "bulkPlaceholder": "금액 또는 ‘상품명 금액’ 붙여넣기",
+    "bulkAdd": "일괄 추가",
+    "itemNamePlaceholder": "상품명(선택)",
+    "itemPricePlaceholder": "금액",
+    "addOne": "추가",
+    "cartSummary": "{n}개 · 합계 {total}",
+    "undo": "되돌리기",
+    "emptyCartHint": "금액을 입력하거나 예시를 눌러 계산해 보세요.",
+    "remove": "삭제",
+    "shippingTitle": "배송비 및 무료 기준",
+    "shippingFeeLabel": "배송비",
+    "freeThresholdLabel": "무료 기준",
+    "shipAfterLabel": "할인 후 금액으로 무료배송 판정",
+    "presetTitle": "자주 쓰는 쿠폰",
+    "customCoupon": "쿠폰 직접 추가",
+    "couponTypeAmount": "정액 할인",
+    "couponTypePercent": "비율 할인",
+    "minSpendLabel": "최소 금액",
+    "valueAmountLabel": "할인액",
+    "valuePercentLabel": "할인(%)",
+    "capLabel": "한도(선택)",
+    "qtyLabel": "장수",
+    "addCoupon": "추가",
+    "activeCouponsTitle": "선택된 쿠폰",
+    "noCoupons": "선택한 쿠폰 없음",
+    "couponRuleAmount": "{min} 이상 −{val}",
+    "couponRulePercent": "{min} 이상 {pct}% 할인",
+    "couponRuleCap": " (최대 {cap})",
+    "resultPayable": "총 결제액",
+    "resultSaved": "총 절약액",
+    "resultDiscount": "쿠폰 할인",
+    "resultShipping": "총 배송비",
+    "vsSingleBetter": "1건 주문보다 {diff} 절약",
+    "vsSingleSame": "한 번에 주문 권장",
+    "modeExact": "정확 최적해",
+    "modeHeuristic": "고속 근사해",
+    "orderLabel": "주문 {n}",
+    "orderSubtotal": "소계",
+    "orderDiscount": "할인",
+    "orderShipping": "배송비",
+    "orderFreeShip": "무료",
+    "orderPayable": "결제액",
+    "noCouponUsed": "쿠폰 미사용",
+    "hintShipping": "{gap} 더 담으면 무료배송 ({gain} 절약)",
+    "hintCoupon": "{gap} 더 담으면 ‘{name}’ (~{gain} 절약)",
+    "unusedTitle": "미사용 쿠폰",
+    "copyPlan": "복사",
+    "sharePlan": "공유 링크",
+    "downloadTxt": ".txt 저장",
+    "copiedToast": "복사했습니다",
+    "sharedToast": "공유 링크를 복사했습니다",
+    "clearedToast": "초기화됨. 되돌리기 가능",
+    "invalidPriceToast": "0보다 큰 금액을 입력하세요",
+    "invalidCouponToast": "유효한 조건과 할인을 입력하세요",
+    "parsedToast": "{n}개 추가됨",
+    "helpIntro": "3단계로 가장 저렴한 주문 분할을 기기에서 바로 계산합니다.",
+    "helpAlgo": "14개 이하는 정확한 동적 계획법, 초과 시 고속 휴리스틱 사용.",
+    "helpPrefs": "계산 설정",
+    "helpPrivacy": "데이터는 서버로 전송되지 않습니다.",
+    "errorRecovery": "오류가 발생했습니다. 새로고침 또는 초기화하세요.",
+    "reloadBtn": "새로고침",
+    "resetDataBtn": "초기화",
+    "toggleCoupon": "쿠폰 사용 전환",
+    "itemCountUnit": "개"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Divisor de Carrito",
+    "otherApps": "Más apps de TaiOne ↗",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "step1Title": "1. Artículos",
+    "step2Title": "2. Cupones y envío",
+    "step3Title": "3. Mejor división",
+    "sampleBtn": "Ejemplo 11.11",
+    "bulkPlaceholder": "Pega precios o “Artículo 1290”",
+    "bulkAdd": "Añadir",
+    "itemNamePlaceholder": "Nombre (opcional)",
+    "itemPricePlaceholder": "Precio",
+    "addOne": "Añadir",
+    "cartSummary": "{n} artículos · {total}",
+    "undo": "Deshacer",
+    "emptyCartHint": "Añade precios o pulsa Ejemplo 11.11.",
+    "remove": "Quitar",
+    "shippingTitle": "Envío gratis",
+    "shippingFeeLabel": "Costo envío",
+    "freeThresholdLabel": "Gratis desde",
+    "shipAfterLabel": "Calcular envío tras descuento",
+    "presetTitle": "Plantillas de cupón",
+    "customCoupon": "Cupón personalizado",
+    "couponTypeAmount": "Descuento fijo",
+    "couponTypePercent": "Porcentaje",
+    "minSpendLabel": "Mínimo",
+    "valueAmountLabel": "Desc.",
+    "valuePercentLabel": "% desc.",
+    "capLabel": "Tope (opc.)",
+    "qtyLabel": "Cant.",
+    "addCoupon": "Añadir cupón",
+    "activeCouponsTitle": "Cupones activos",
+    "noCoupons": "Sin cupones seleccionados.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · {pct}% dto.",
+    "couponRuleCap": " (máx {cap})",
+    "resultPayable": "Total a pagar",
+    "resultSaved": "Ahorro total",
+    "resultDiscount": "Descuento",
+    "resultShipping": "Envío",
+    "vsSingleBetter": "Ahorras {diff} vs 1 pedido",
+    "vsSingleSame": "Mejor en 1 pedido",
+    "modeExact": "Óptimo exacto",
+    "modeHeuristic": "Heurístico rápido",
+    "orderLabel": "Pedido {n}",
+    "orderSubtotal": "Subtotal",
+    "orderDiscount": "Descuento",
+    "orderShipping": "Envío",
+    "orderFreeShip": "Gratis",
+    "orderPayable": "Total",
+    "noCouponUsed": "Sin cupón",
+    "hintShipping": "Falta {gap} para envío gratis (ahorra {gain})",
+    "hintCoupon": "Falta {gap} para “{name}” (~{gain} extra)",
+    "unusedTitle": "Cupones sin usar",
+    "copyPlan": "Copiar",
+    "sharePlan": "Compartir",
+    "downloadTxt": "Guardar .txt",
+    "copiedToast": "Copiado",
+    "sharedToast": "Enlace copiado",
+    "clearedToast": "Borrado. Pulsa Deshacer.",
+    "invalidPriceToast": "Introduce un precio mayor que 0",
+    "invalidCouponToast": "Revisa el mínimo y el descuento",
+    "parsedToast": "Se añadieron {n} artículos",
+    "helpIntro": "Calcula localmente la división óptima de pedidos con tus cupones.",
+    "helpAlgo": "Hasta 14 artículos: programación dinámica exacta.",
+    "helpPrefs": "Preferencias",
+    "helpPrivacy": "Sin subidas al servidor.",
+    "errorRecovery": "Error inesperado. Recarga o reinicia los datos.",
+    "reloadBtn": "Recargar",
+    "resetDataBtn": "Reiniciar",
+    "toggleCoupon": "Activar/desactivar cupón",
+    "itemCountUnit": "uds"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Divisor de Carrinho",
+    "otherApps": "Mais apps de TaiOne ↗",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "step1Title": "1. Itens",
+    "step2Title": "2. Cupons e frete",
+    "step3Title": "3. Melhor divisão",
+    "sampleBtn": "Exemplo 11.11",
+    "bulkPlaceholder": "Cole valores ou “Item 1290”",
+    "bulkAdd": "Adicionar",
+    "itemNamePlaceholder": "Nome (opcional)",
+    "itemPricePlaceholder": "Valor",
+    "addOne": "Adicionar",
+    "cartSummary": "{n} itens · {total}",
+    "undo": "Desfazer",
+    "emptyCartHint": "Adicione itens ou use o exemplo.",
+    "remove": "Remover",
+    "shippingTitle": "Frete grátis",
+    "shippingFeeLabel": "Frete",
+    "freeThresholdLabel": "Grátis acima de",
+    "shipAfterLabel": "Calcular frete após desconto",
+    "presetTitle": "Modelos de cupom",
+    "customCoupon": "Cupom personalizado",
+    "couponTypeAmount": "Valor fixo",
+    "couponTypePercent": "Porcentagem",
+    "minSpendLabel": "Mínimo",
+    "valueAmountLabel": "Desc.",
+    "valuePercentLabel": "% off",
+    "capLabel": "Limite (opc.)",
+    "qtyLabel": "Qtd.",
+    "addCoupon": "Adicionar",
+    "activeCouponsTitle": "Cupons ativos",
+    "noCoupons": "Nenhum cupom ativo.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · {pct}% off",
+    "couponRuleCap": " (máx {cap})",
+    "resultPayable": "Total",
+    "resultSaved": "Economia",
+    "resultDiscount": "Desconto",
+    "resultShipping": "Frete",
+    "vsSingleBetter": "Economiza {diff} vs 1 pedido",
+    "vsSingleSame": "Melhor em 1 pedido",
+    "modeExact": "Ótimo exato",
+    "modeHeuristic": "Heurística rápida",
+    "orderLabel": "Pedido {n}",
+    "orderSubtotal": "Subtotal",
+    "orderDiscount": "Desconto",
+    "orderShipping": "Frete",
+    "orderFreeShip": "Grátis",
+    "orderPayable": "Pagar",
+    "noCouponUsed": "Sem cupom",
+    "hintShipping": "Falta {gap} para frete grátis (+{gain})",
+    "hintCoupon": "Falta {gap} para “{name}” (+~{gain})",
+    "unusedTitle": "Não usados",
+    "copyPlan": "Copiar",
+    "sharePlan": "Compartilhar",
+    "downloadTxt": "Salvar .txt",
+    "copiedToast": "Copiado",
+    "sharedToast": "Link copiado",
+    "clearedToast": "Limpo. Toque em Desfazer.",
+    "invalidPriceToast": "Informe um valor maior que 0",
+    "invalidCouponToast": "Verifique mínimo e desconto",
+    "parsedToast": "{n} itens adicionados",
+    "helpIntro": "Calcule localmente a melhor divisão de pedidos com seus cupons.",
+    "helpAlgo": "Até 14 itens usa programação dinâmica exata.",
+    "helpPrefs": "Preferências",
+    "helpPrivacy": "Nenhum dado é enviado ao servidor.",
+    "errorRecovery": "Erro inesperado. Recarregue ou redefina.",
+    "reloadBtn": "Recarregar",
+    "resetDataBtn": "Redefinir",
+    "toggleCoupon": "Ativar/desativar",
+    "itemCountUnit": "itens"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Répartiteur de Panier",
+    "otherApps": "Autres apps TaiOne ↗",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "step1Title": "1. Articles",
+    "step2Title": "2. Coupons et livraison",
+    "step3Title": "3. Répartition optimale",
+    "sampleBtn": "Exemple",
+    "bulkPlaceholder": "Coller des prix ou « Article 1290 »",
+    "bulkAdd": "Ajouter",
+    "itemNamePlaceholder": "Nom (optionnel)",
+    "itemPricePlaceholder": "Prix",
+    "addOne": "Ajouter",
+    "cartSummary": "{n} articles · {total}",
+    "undo": "Annuler",
+    "emptyCartHint": "Ajoutez des articles ou lancez l’exemple.",
+    "remove": "Retirer",
+    "shippingTitle": "Frais de port",
+    "shippingFeeLabel": "Livraison",
+    "freeThresholdLabel": "Offerte dès",
+    "shipAfterLabel": "Seuil calculé après remise",
+    "presetTitle": "Modèles rapides",
+    "customCoupon": "Coupon personnalisé",
+    "couponTypeAmount": "Montant",
+    "couponTypePercent": "Pourcentage",
+    "minSpendLabel": "Min.",
+    "valueAmountLabel": "Remise",
+    "valuePercentLabel": "% remise",
+    "capLabel": "Plafond",
+    "qtyLabel": "Qté",
+    "addCoupon": "Ajouter",
+    "activeCouponsTitle": "Coupons actifs",
+    "noCoupons": "Aucun coupon actif.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · −{pct}%",
+    "couponRuleCap": " (max {cap})",
+    "resultPayable": "Total",
+    "resultSaved": "Économie",
+    "resultDiscount": "Remise",
+    "resultShipping": "Livraison",
+    "vsSingleBetter": "{diff} économisés vs 1 commande",
+    "vsSingleSame": "1 commande optimale",
+    "modeExact": "Exact",
+    "modeHeuristic": "Heuristique",
+    "orderLabel": "Commande {n}",
+    "orderSubtotal": "Sous-total",
+    "orderDiscount": "Remise",
+    "orderShipping": "Port",
+    "orderFreeShip": "Offert",
+    "orderPayable": "À payer",
+    "noCouponUsed": "Sans coupon",
+    "hintShipping": "+{gap} pour port offert (−{gain})",
+    "hintCoupon": "+{gap} pour « {name} » (~{gain})",
+    "unusedTitle": "Non utilisés",
+    "copyPlan": "Copier",
+    "sharePlan": "Partager",
+    "downloadTxt": ".txt",
+    "copiedToast": "Copié",
+    "sharedToast": "Lien copié",
+    "clearedToast": "Effacé. Annuler disponible.",
+    "invalidPriceToast": "Prix > 0 requis",
+    "invalidCouponToast": "Vérifiez le seuil et la remise",
+    "parsedToast": "{n} articles ajoutés",
+    "helpIntro": "Calcule localement la meilleure répartition de commandes.",
+    "helpAlgo": "Jusqu’à 14 articles : programmation dynamique exacte.",
+    "helpPrefs": "Préférences",
+    "helpPrivacy": "Aucune donnée envoyée.",
+    "errorRecovery": "Erreur inattendue. Rechargez ou réinitialisez.",
+    "reloadBtn": "Recharger",
+    "resetDataBtn": "Réinitialiser",
+    "toggleCoupon": "Activer/désactiver",
+    "itemCountUnit": "art."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Warenkorb-Teiler",
+    "otherApps": "Mehr Apps von TaiOne ↗",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "step1Title": "1. Artikel",
+    "step2Title": "2. Gutscheine & Versand",
+    "step3Title": "3. Beste Aufteilung",
+    "sampleBtn": "Beispiel laden",
+    "bulkPlaceholder": "Beträge oder „Artikel 1290“ einfügen",
+    "bulkAdd": "Hinzufügen",
+    "itemNamePlaceholder": "Bezeichnung (opt.)",
+    "itemPricePlaceholder": "Preis",
+    "addOne": "Plus",
+    "cartSummary": "{n} Artikel · Zwischensumme {total}",
+    "undo": "Rückgängig",
+    "emptyCartHint": "Artikel einfügen oder Beispiel laden.",
+    "remove": "Entfernen",
+    "shippingTitle": "Versandkosten & Freigrenze",
+    "shippingFeeLabel": "Versand",
+    "freeThresholdLabel": "Frei ab",
+    "shipAfterLabel": "Versandfreigrenze nach Rabatt prüfen",
+    "presetTitle": "Schnellvorlagen",
+    "customCoupon": "Eigener Gutschein",
+    "couponTypeAmount": "Betrag",
+    "couponTypePercent": "Prozent",
+    "minSpendLabel": "Mindestbetrag",
+    "valueAmountLabel": "Rabatt",
+    "valuePercentLabel": "Rabatt %",
+    "capLabel": "Obergrenze",
+    "qtyLabel": "Anzahl",
+    "addCoupon": "Hinzufügen",
+    "activeCouponsTitle": "Ausgewählte Gutscheine",
+    "noCoupons": "Keine Gutscheine aktiv.",
+    "couponRuleAmount": "ab {min} − {val}",
+    "couponRulePercent": "ab {min} · {pct}% Rabatt",
+    "couponRuleCap": " (max. {cap})",
+    "resultPayable": "Gesamtbetrag",
+    "resultSaved": "Ersparnis",
+    "resultDiscount": "Gutscheinrabatt",
+    "resultShipping": "Versandkosten",
+    "vsSingleBetter": "{diff} günstiger als Einzelbestellung",
+    "vsSingleSame": "Einzelbestellung optimal",
+    "modeExact": "Exaktes Optimum",
+    "modeHeuristic": "Schnelle Heuristik",
+    "orderLabel": "Bestellung {n}",
+    "orderSubtotal": "Summe",
+    "orderDiscount": "Rabatt",
+    "orderShipping": "Versand",
+    "orderFreeShip": "Frei",
+    "orderPayable": "Zahlen",
+    "noCouponUsed": "Ohne Gutschein",
+    "hintShipping": "Noch {gap} bis versandkostenfrei ({gain} sparen)",
+    "hintCoupon": "Noch {gap} für „{name}“ (~{gain} extra sparen)",
+    "unusedTitle": "Ungenutzte Gutscheine",
+    "copyPlan": "Kopieren",
+    "sharePlan": "Teilen",
+    "downloadTxt": ".txt speichern",
+    "copiedToast": "In Zwischenablage kopiert",
+    "sharedToast": "Freigabelink kopiert",
+    "clearedToast": "Gelöscht. Rückgängig möglich.",
+    "invalidPriceToast": "Bitte Betrag > 0 eingeben",
+    "invalidCouponToast": "Mindestbetrag und Rabatt prüfen",
+    "parsedToast": "{n} Artikel hinzugefügt",
+    "helpIntro": "Berechnet lokal die günstigste Aufteilung auf mehrere Bestellungen.",
+    "helpAlgo": "Bis 14 Artikel: exakte dynamische Programmierung.",
+    "helpPrefs": "Einstellungen",
+    "helpPrivacy": "Keine Datenübertragung an Server.",
+    "errorRecovery": "Fehler aufgetreten. Neu laden oder zurücksetzen.",
+    "reloadBtn": "Neu laden",
+    "resetDataBtn": "Zurücksetzen",
+    "toggleCoupon": "Gutschein umschalten",
+    "itemCountUnit": "Stk."
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Dividi Carrello",
+    "otherApps": "Altre app di TaiOne ↗",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "step1Title": "1. Articoli",
+    "step2Title": "2. Coupon e spedizione",
+    "step3Title": "3. Divisione migliore",
+    "sampleBtn": "Esempio",
+    "bulkPlaceholder": "Incolla prezzi o “Articolo 1290”",
+    "bulkAdd": "Aggiungi",
+    "itemNamePlaceholder": "Nome (opz.)",
+    "itemPricePlaceholder": "Prezzo",
+    "addOne": "Aggiungi",
+    "cartSummary": "{n} articoli · {total}",
+    "undo": "Annulla",
+    "emptyCartHint": "Aggiungi articoli o usa l’esempio.",
+    "remove": "Rimuovi",
+    "shippingTitle": "Spedizione gratuita",
+    "shippingFeeLabel": "Spedizione",
+    "freeThresholdLabel": "Gratis da",
+    "shipAfterLabel": "Soglia dopo lo sconto",
+    "presetTitle": "Modelli rapidi",
+    "customCoupon": "Coupon personalizzato",
+    "couponTypeAmount": "Importo",
+    "couponTypePercent": "Percentuale",
+    "minSpendLabel": "Minimo",
+    "valueAmountLabel": "Sconto",
+    "valuePercentLabel": "% sconto",
+    "capLabel": "Limite",
+    "qtyLabel": "Q.tà",
+    "addCoupon": "Aggiungi",
+    "activeCouponsTitle": "Coupon attivi",
+    "noCoupons": "Nessun coupon attivo.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · −{pct}%",
+    "couponRuleCap": " (max {cap})",
+    "resultPayable": "Totale",
+    "resultSaved": "Risparmio",
+    "resultDiscount": "Sconto",
+    "resultShipping": "Spedizione",
+    "vsSingleBetter": "Risparmi {diff} rispetto a 1 ordine",
+    "vsSingleSame": "Ordine unico consigliato",
+    "modeExact": "Ottimo esatto",
+    "modeHeuristic": "Euristica rapida",
+    "orderLabel": "Ordine {n}",
+    "orderSubtotal": "Subtotale",
+    "orderDiscount": "Sconto",
+    "orderShipping": "Spedizione",
+    "orderFreeShip": "Gratis",
+    "orderPayable": "Da pagare",
+    "noCouponUsed": "Nessun coupon",
+    "hintShipping": "Manca {gap} per spedizione gratis ({gain})",
+    "hintCoupon": "Manca {gap} per “{name}” (~{gain})",
+    "unusedTitle": "Non usati",
+    "copyPlan": "Copia",
+    "sharePlan": "Condividi",
+    "downloadTxt": "Salva .txt",
+    "copiedToast": "Copiato",
+    "sharedToast": "Link copiato",
+    "clearedToast": "Azzerato. Annulla disponibile.",
+    "invalidPriceToast": "Inserisci un prezzo > 0",
+    "invalidCouponToast": "Controlla minimo e sconto",
+    "parsedToast": "{n} articoli aggiunti",
+    "helpIntro": "Calcola localmente la divisione più conveniente.",
+    "helpAlgo": "Fino a 14 articoli: programmazione dinamica esatta.",
+    "helpPrefs": "Preferenze",
+    "helpPrivacy": "Nessun caricamento su server.",
+    "errorRecovery": "Errore imprevisto. Ricarica o reimposta.",
+    "reloadBtn": "Ricarica",
+    "resetDataBtn": "Reimposta",
+    "toggleCoupon": "Attiva/disattiva",
+    "itemCountUnit": "pz"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Делитель корзины",
+    "otherApps": "Другие приложения TaiOne ↗",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "step1Title": "1. Товары",
+    "step2Title": "2. Купоны и доставка",
+    "step3Title": "3. Лучшее деление",
+    "sampleBtn": "Пример",
+    "bulkPlaceholder": "Вставьте цены или «Товар 1290»",
+    "bulkAdd": "Добавить",
+    "itemNamePlaceholder": "Название",
+    "itemPricePlaceholder": "Цена",
+    "addOne": "Добавить",
+    "cartSummary": "{n} шт. · {total}",
+    "undo": "Отменить",
+    "emptyCartHint": "Добавьте товары или откройте пример.",
+    "remove": "Удалить",
+    "shippingTitle": "Бесплатная доставка",
+    "shippingFeeLabel": "Доставка",
+    "freeThresholdLabel": "От суммы",
+    "shipAfterLabel": "Порог после скидки",
+    "presetTitle": "Шаблоны купонов",
+    "customCoupon": "Свой купон",
+    "couponTypeAmount": "Сумма",
+    "couponTypePercent": "Процент",
+    "minSpendLabel": "От",
+    "valueAmountLabel": "Скидка",
+    "valuePercentLabel": "% скидки",
+    "capLabel": "Лимит",
+    "qtyLabel": "Кол-во",
+    "addCoupon": "Добавить",
+    "activeCouponsTitle": "Купоны",
+    "noCoupons": "Нет купонов.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · −{pct}%",
+    "couponRuleCap": " (макс. {cap})",
+    "resultPayable": "К оплате",
+    "resultSaved": "Экономия",
+    "resultDiscount": "Скидка",
+    "resultShipping": "Доставка",
+    "vsSingleBetter": "Экономия {diff} к 1 заказу",
+    "vsSingleSame": "Лучше 1 заказом",
+    "modeExact": "Точный",
+    "modeHeuristic": "Быстрый",
+    "orderLabel": "Заказ {n}",
+    "orderSubtotal": "Подытог",
+    "orderDiscount": "Скидка",
+    "orderShipping": "Доставка",
+    "orderFreeShip": "Бесплатно",
+    "orderPayable": "Итого",
+    "noCouponUsed": "Без купона",
+    "hintShipping": "Ещё {gap} до бесплатной доставки ({gain})",
+    "hintCoupon": "Ещё {gap} до «{name}» (~{gain})",
+    "unusedTitle": "Не использовано",
+    "copyPlan": "Копировать",
+    "sharePlan": "Поделиться",
+    "downloadTxt": "Скачать .txt",
+    "copiedToast": "Скопировано",
+    "sharedToast": "Ссылка скопирована",
+    "clearedToast": "Очищено. Доступна отмена.",
+    "invalidPriceToast": "Введите цену > 0",
+    "invalidCouponToast": "Проверьте порог и скидку",
+    "parsedToast": "Добавлено: {n}",
+    "helpIntro": "Рассчитывает выгодное разделение заказов локально.",
+    "helpAlgo": "До 14 товаров: точное ДП.",
+    "helpPrefs": "Настройки",
+    "helpPrivacy": "Без отправки данных.",
+    "errorRecovery": "Ошибка. Перезагрузите или сбросьте.",
+    "reloadBtn": "Перезагрузить",
+    "resetDataBtn": "Сбросить",
+    "toggleCoupon": "Вкл/выкл купон",
+    "itemCountUnit": "шт."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Sepet Bölücü",
+    "otherApps": "TaiOne'un diğer uygulamaları ↗",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "step1Title": "1. Ürünler",
+    "step2Title": "2. Kupon ve kargo",
+    "step3Title": "3. En iyi bölme",
+    "sampleBtn": "Örnek",
+    "bulkPlaceholder": "Fiyat veya “Ürün 1290” yapıştırın",
+    "bulkAdd": "Ekle",
+    "itemNamePlaceholder": "Ad (isteğe bağlı)",
+    "itemPricePlaceholder": "Fiyat",
+    "addOne": "Ekle",
+    "cartSummary": "{n} ürün · {total}",
+    "undo": "Geri al",
+    "emptyCartHint": "Ürün ekleyin veya örneği deneyin.",
+    "remove": "Sil",
+    "shippingTitle": "Kargo eşiği",
+    "shippingFeeLabel": "Kargo",
+    "freeThresholdLabel": "Ücretsiz eşiği",
+    "shipAfterLabel": "İndirim sonrası kargo kontrolü",
+    "presetTitle": "Hızlı kuponlar",
+    "customCoupon": "Özel kupon",
+    "couponTypeAmount": "Tutar",
+    "couponTypePercent": "Yüzde",
+    "minSpendLabel": "Alt limit",
+    "valueAmountLabel": "İndirim",
+    "valuePercentLabel": "% ind.",
+    "capLabel": "Üst limit",
+    "qtyLabel": "Adet",
+    "addCoupon": "Ekle",
+    "activeCouponsTitle": "Seçili kuponlar",
+    "noCoupons": "Kupon yok.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · %{pct} ind.",
+    "couponRuleCap": " (maks {cap})",
+    "resultPayable": "Toplam",
+    "resultSaved": "Kazanç",
+    "resultDiscount": "İndirim",
+    "resultShipping": "Kargo",
+    "vsSingleBetter": "Tek siparişe göre {diff} tasarruf",
+    "vsSingleSame": "Tek sipariş en iyisi",
+    "modeExact": "Kesin en iyi",
+    "modeHeuristic": "Hızlı sezgisel",
+    "orderLabel": "Sipariş {n}",
+    "orderSubtotal": "Ara toplam",
+    "orderDiscount": "İndirim",
+    "orderShipping": "Kargo",
+    "orderFreeShip": "Ücretsiz",
+    "orderPayable": "Ödenecek",
+    "noCouponUsed": "Kuponsuz",
+    "hintShipping": "Ücretsiz kargo için {gap} kaldı ({gain})",
+    "hintCoupon": "“{name}” için {gap} kaldı (~{gain})",
+    "unusedTitle": "Kullanılmayanlar",
+    "copyPlan": "Kopyala",
+    "sharePlan": "Paylaş",
+    "downloadTxt": ".txt indir",
+    "copiedToast": "Kopyalandı",
+    "sharedToast": "Bağlantı kopyalandı",
+    "clearedToast": "Temizlendi. Geri alabilirsiniz.",
+    "invalidPriceToast": "0'dan büyük fiyat girin",
+    "invalidCouponToast": "Limit ve indirimi kontrol edin",
+    "parsedToast": "{n} ürün eklendi",
+    "helpIntro": "En ucuz sipariş bölmesini cihazınızda hesaplar.",
+    "helpAlgo": "14 ürüne kadar kesin DP.",
+    "helpPrefs": "Tercihler",
+    "helpPrivacy": "Sunucuya veri gönderilmez.",
+    "errorRecovery": "Hata oluştu. Yenileyin veya sıfırlayın.",
+    "reloadBtn": "Yenile",
+    "resetDataBtn": "Sıfırla",
+    "toggleCoupon": "Kuponu aç/kapat",
+    "itemCountUnit": "ürün"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "مقسّم السلة",
+    "otherApps": "تطبيقات أخرى من TaiOne ↗",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "step1Title": "1. منتجات السلة",
+    "step2Title": "2. القسائم والشحن",
+    "step3Title": "3. أفضل تقسيم",
+    "sampleBtn": "مثال تجريبي",
+    "bulkPlaceholder": "الصق الأسعار أو «اسم المنتج 1290»",
+    "bulkAdd": "إضافة",
+    "itemNamePlaceholder": "الاسم (اختياري)",
+    "itemPricePlaceholder": "السعر",
+    "addOne": "إضافة",
+    "cartSummary": "{n} منتج · {total}",
+    "undo": "تراجع",
+    "emptyCartHint": "أضف المنتجات أو جرّب المثال.",
+    "remove": "حذف",
+    "shippingTitle": "الشحن المجاني",
+    "shippingFeeLabel": "رسوم الشحن",
+    "freeThresholdLabel": "مجاني فوق",
+    "shipAfterLabel": "حساب الشحن المجاني بعد الخصم",
+    "presetTitle": "قوالب القسائم",
+    "customCoupon": "قسيمة مخصصة",
+    "couponTypeAmount": "مبلغ ثابت",
+    "couponTypePercent": "نسبة مئوية",
+    "minSpendLabel": "الحد الأدنى",
+    "valueAmountLabel": "الخصم",
+    "valuePercentLabel": "نسبة ٪",
+    "capLabel": "الحد الأقصى",
+    "qtyLabel": "العدد",
+    "addCoupon": "إضافة",
+    "activeCouponsTitle": "القسائم المختارة",
+    "noCoupons": "لا توجد قسائم.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · خصم {pct}%",
+    "couponRuleCap": " (حد {cap})",
+    "resultPayable": "الإجمالي",
+    "resultSaved": "التوفير",
+    "resultDiscount": "الخصم",
+    "resultShipping": "الشحن",
+    "vsSingleBetter": "توفير {diff} مقارنة بطلب واحد",
+    "vsSingleSame": "طلب واحد هو الأفضل",
+    "modeExact": "حل أمثل دقيق",
+    "modeHeuristic": "حل سريع تقريبي",
+    "orderLabel": "طلب {n}",
+    "orderSubtotal": "المجموع الفرعي",
+    "orderDiscount": "الخصم",
+    "orderShipping": "الشحن",
+    "orderFreeShip": "مجاني",
+    "orderPayable": "الدفع",
+    "noCouponUsed": "بدون قسيمة",
+    "hintShipping": "متبقي {gap} للشحن المجاني ({gain})",
+    "hintCoupon": "متبقي {gap} لاستخدام «{name}» (~{gain})",
+    "unusedTitle": "قسائم غير مستخدمة",
+    "copyPlan": "نسخ",
+    "sharePlan": "مشاركة",
+    "downloadTxt": "حفظ .txt",
+    "copiedToast": "تم النسخ",
+    "sharedToast": "تم نسخ الرابط",
+    "clearedToast": "تم المسح. يمكنك التراجع.",
+    "invalidPriceToast": "أدخل سعرًا أكبر من 0",
+    "invalidCouponToast": "تحقق من الحد والخصم",
+    "parsedToast": "تمت إضافة {n} منتج",
+    "helpIntro": "يحسب محليًا أفضل تقسيم للطلبات لتقليل التكلفة.",
+    "helpAlgo": "حتى 14 منتجًا: برمجة ديناميكية دقيقة.",
+    "helpPrefs": "التفضيلات",
+    "helpPrivacy": "لا يتم رفع أي بيانات.",
+    "errorRecovery": "حدث خطأ. أعد التحميل أو إعادة التعيين.",
+    "reloadBtn": "إعادة تحميل",
+    "resetDataBtn": "إعادة تعيين",
+    "toggleCoupon": "تفعيل/تعطيل القسيمة",
+    "itemCountUnit": "منتج"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "कार्ट विभाजक",
+    "otherApps": "TaiOne के अन्य ऐप ↗",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "step1Title": "1. आइटम",
+    "step2Title": "2. कूपन और शिपिंग",
+    "step3Title": "3. श्रेष्ठ विभाजन",
+    "sampleBtn": "उदाहरण",
+    "bulkPlaceholder": "कीमत या “आइटम 1290” पेस्ट करें",
+    "bulkAdd": "जोड़ें",
+    "itemNamePlaceholder": "नाम (वैकल्पिक)",
+    "itemPricePlaceholder": "कीमत",
+    "addOne": "जोड़ें",
+    "cartSummary": "{n} आइटम · {total}",
+    "undo": "पूर्ववत",
+    "emptyCartHint": "आइटम जोड़ें या उदाहरण आज़माएँ।",
+    "remove": "हटाएँ",
+    "shippingTitle": "मुफ़्त शिपिंग सीमा",
+    "shippingFeeLabel": "शिपिंग",
+    "freeThresholdLabel": "मुफ़्त सीमा",
+    "shipAfterLabel": "छूट के बाद शिपिंग जाँचें",
+    "presetTitle": "त्वरित कूपन",
+    "customCoupon": "कस्टम कूपन",
+    "couponTypeAmount": "राशि छूट",
+    "couponTypePercent": "प्रतिशत छूट",
+    "minSpendLabel": "न्यूनतम",
+    "valueAmountLabel": "छूट",
+    "valuePercentLabel": "% छूट",
+    "capLabel": "अधिकतम सीमा",
+    "qtyLabel": "संख्या",
+    "addCoupon": "जोड़ें",
+    "activeCouponsTitle": "चुने कूपन",
+    "noCoupons": "कोई कूपन नहीं।",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · {pct}% छूट",
+    "couponRuleCap": " (अधि. {cap})",
+    "resultPayable": "कुल देय",
+    "resultSaved": "कुल बचत",
+    "resultDiscount": "छूट",
+    "resultShipping": "शिपिंग",
+    "vsSingleBetter": "1 ऑर्डर से {diff} बचत",
+    "vsSingleSame": "एक ऑर्डर सर्वोत्तम",
+    "modeExact": "सटीक",
+    "modeHeuristic": "तेज़ अनुमानित",
+    "orderLabel": "ऑर्डर {n}",
+    "orderSubtotal": "उप-योग",
+    "orderDiscount": "छूट",
+    "orderShipping": "शिपिंग",
+    "orderFreeShip": "मुफ़्त",
+    "orderPayable": "देय",
+    "noCouponUsed": "बिना कूपन",
+    "hintShipping": "मुफ़्त शिपिंग हेतु {gap} और ({gain})",
+    "hintCoupon": "“{name}” हेतु {gap} और (~{gain})",
+    "unusedTitle": "अप्रयुक्त कूपन",
+    "copyPlan": "कॉपी",
+    "sharePlan": "साझा करें",
+    "downloadTxt": ".txt सहेजें",
+    "copiedToast": "कॉपी हुआ",
+    "sharedToast": "लिंक कॉपी हुआ",
+    "clearedToast": "साफ़ हुआ। पूर्ववत संभव।",
+    "invalidPriceToast": "0 से अधिक कीमत डालें",
+    "invalidCouponToast": "सीमा व छूट जाँचें",
+    "parsedToast": "{n} आइटम जोड़े",
+    "helpIntro": "सबसे सस्ते ऑर्डर विभाजन की स्थानीय गणना।",
+    "helpAlgo": "14 आइटम तक सटीक DP।",
+    "helpPrefs": "प्राथमिकताएँ",
+    "helpPrivacy": "कोई डेटा अपलोड नहीं।",
+    "errorRecovery": "त्रुटि। रीलोड या रीसेट करें।",
+    "reloadBtn": "रीलोड",
+    "resetDataBtn": "रीसेट",
+    "toggleCoupon": "कूपन बदलें",
+    "itemCountUnit": "आइटम"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "কার্ট বিভাজক",
+    "otherApps": "TaiOne-এর অন্য অ্যাপ ↗",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "step1Title": "1. পণ্য",
+    "step2Title": "2. কুপন ও শিপিং",
+    "step3Title": "3. সেরা ভাগ",
+    "sampleBtn": "উদাহরণ",
+    "bulkPlaceholder": "দাম বা “পণ্য 1290” পেস্ট করুন",
+    "bulkAdd": "যোগ করুন",
+    "itemNamePlaceholder": "নাম (ঐচ্ছিক)",
+    "itemPricePlaceholder": "দাম",
+    "addOne": "যোগ",
+    "cartSummary": "{n} টি · {total}",
+    "undo": "পূর্বাবস্থায়",
+    "emptyCartHint": "পণ্য যোগ করুন বা উদাহরণ দেখুন।",
+    "remove": "সরান",
+    "shippingTitle": "ফ্রি শিপিং সীমা",
+    "shippingFeeLabel": "শিপিং",
+    "freeThresholdLabel": "ফ্রি সীমা",
+    "shipAfterLabel": "ছাড়ের পরে ফ্রি শিপিং যাচাই",
+    "presetTitle": "দ্রুত কুপন",
+    "customCoupon": "কাস্টম কুপন",
+    "couponTypeAmount": "নির্দিষ্ট ছাড়",
+    "couponTypePercent": "শতাংশ",
+    "minSpendLabel": "সর্বনিম্ন",
+    "valueAmountLabel": "ছাড়",
+    "valuePercentLabel": "% ছাড়",
+    "capLabel": "সর্বোচ্চ সীমা",
+    "qtyLabel": "সংখ্যা",
+    "addCoupon": "যোগ করুন",
+    "activeCouponsTitle": "নির্বাচিত কুপন",
+    "noCoupons": "কোনো কুপন নেই।",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · {pct}% ছাড়",
+    "couponRuleCap": " (সর্বোচ্চ {cap})",
+    "resultPayable": "মোট পরিশোধ",
+    "resultSaved": "মোট সাশ্রয়",
+    "resultDiscount": "ছাড়",
+    "resultShipping": "শিপিং",
+    "vsSingleBetter": "১ অর্ডারের চেয়ে {diff} সাশ্রয়",
+    "vsSingleSame": "একটি অর্ডার সেরা",
+    "modeExact": "নির্ভুল",
+    "modeHeuristic": "দ্রুত",
+    "orderLabel": "অর্ডার {n}",
+    "orderSubtotal": "উপমোট",
+    "orderDiscount": "ছাড়",
+    "orderShipping": "শিপিং",
+    "orderFreeShip": "ফ্রি",
+    "orderPayable": "পরিশোধ",
+    "noCouponUsed": "কুপন নেই",
+    "hintShipping": "ফ্রি শিপিংয়ের জন্য আরও {gap} ({gain})",
+    "hintCoupon": "“{name}”-এর জন্য আরও {gap} (~{gain})",
+    "unusedTitle": "অব্যবহৃত কুপন",
+    "copyPlan": "কপি",
+    "sharePlan": "শেয়ার",
+    "downloadTxt": ".txt সংরক্ষণ",
+    "copiedToast": "কপি হয়েছে",
+    "sharedToast": "লিংক কপি হয়েছে",
+    "clearedToast": "মুছে ফেলা হয়েছে। পূর্বাবস্থায় ফেরান।",
+    "invalidPriceToast": "0-এর বেশি দাম দিন",
+    "invalidCouponToast": "সীমা ও ছাড় যাচাই করুন",
+    "parsedToast": "{n} টি পণ্য যোগ হয়েছে",
+    "helpIntro": "স্থানীয়ভাবে সবচেয়ে সাশ্রয়ী অর্ডার ভাগ নির্ণয় করে।",
+    "helpAlgo": "১৪টি পর্যন্ত নির্ভুল DP।",
+    "helpPrefs": "পছন্দ",
+    "helpPrivacy": "কোনো ডেটা পাঠানো হয় না।",
+    "errorRecovery": "ত্রুটি হয়েছে। রিলোড বা রিসেট করুন।",
+    "reloadBtn": "রিলোড",
+    "resetDataBtn": "রিসেট",
+    "toggleCoupon": "কুপন চালু/বন্ধ",
+    "itemCountUnit": "টি"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Pemisah Keranjang",
+    "otherApps": "Aplikasi TaiOne lainnya ↗",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "step1Title": "1. Produk",
+    "step2Title": "2. Voucher & ongkir",
+    "step3Title": "3. Pembagian terbaik",
+    "sampleBtn": "Contoh",
+    "bulkPlaceholder": "Tempel harga atau “Produk 1290”",
+    "bulkAdd": "Tambah",
+    "itemNamePlaceholder": "Nama (opsional)",
+    "itemPricePlaceholder": "Harga",
+    "addOne": "Tambah",
+    "cartSummary": "{n} item · {total}",
+    "undo": "Urungkan",
+    "emptyCartHint": "Tambah item atau coba contoh.",
+    "remove": "Hapus",
+    "shippingTitle": "Batas gratis ongkir",
+    "shippingFeeLabel": "Ongkir",
+    "freeThresholdLabel": "Gratis min.",
+    "shipAfterLabel": "Cek ongkir setelah diskon",
+    "presetTitle": "Templat cepat",
+    "customCoupon": "Voucher kustom",
+    "couponTypeAmount": "Potongan",
+    "couponTypePercent": "Persen",
+    "minSpendLabel": "Minimal",
+    "valueAmountLabel": "Diskon",
+    "valuePercentLabel": "% diskon",
+    "capLabel": "Maksimal",
+    "qtyLabel": "Jml",
+    "addCoupon": "Tambah",
+    "activeCouponsTitle": "Voucher aktif",
+    "noCoupons": "Belum ada voucher.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · {pct}% off",
+    "couponRuleCap": " (maks {cap})",
+    "resultPayable": "Total bayar",
+    "resultSaved": "Total hemat",
+    "resultDiscount": "Diskon",
+    "resultShipping": "Ongkir",
+    "vsSingleBetter": "Hemat {diff} dibanding 1 pesanan",
+    "vsSingleSame": "1 pesanan paling hemat",
+    "modeExact": "Optimal tepat",
+    "modeHeuristic": "Heuristik cepat",
+    "orderLabel": "Pesanan {n}",
+    "orderSubtotal": "Subtotal",
+    "orderDiscount": "Diskon",
+    "orderShipping": "Ongkir",
+    "orderFreeShip": "Gratis",
+    "orderPayable": "Bayar",
+    "noCouponUsed": "Tanpa voucher",
+    "hintShipping": "Kurang {gap} gratis ongkir ({gain})",
+    "hintCoupon": "Kurang {gap} untuk “{name}” (~{gain})",
+    "unusedTitle": "Tidak dipakai",
+    "copyPlan": "Salin",
+    "sharePlan": "Bagikan",
+    "downloadTxt": "Simpan .txt",
+    "copiedToast": "Disalin",
+    "sharedToast": "Tautan disalin",
+    "clearedToast": "Dihapus. Urungkan tersedia.",
+    "invalidPriceToast": "Masukkan harga > 0",
+    "invalidCouponToast": "Cek minimal dan diskon",
+    "parsedToast": "{n} item ditambahkan",
+    "helpIntro": "Hitung pembagian pesanan termurah secara lokal.",
+    "helpAlgo": "Hingga 14 item menggunakan DP tepat.",
+    "helpPrefs": "Preferensi",
+    "helpPrivacy": "Tanpa unggah data ke server.",
+    "errorRecovery": "Terjadi kesalahan. Muat ulang atau reset.",
+    "reloadBtn": "Muat ulang",
+    "resetDataBtn": "Reset",
+    "toggleCoupon": "Aktif/nonaktif voucher",
+    "itemCountUnit": "item"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Chia đơn tính mã",
+    "otherApps": "Ứng dụng khác của TaiOne ↗",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "step1Title": "1. Sản phẩm",
+    "step2Title": "2. Mã giảm & ship",
+    "step3Title": "3. Cách chia tốt nhất",
+    "sampleBtn": "Ví dụ 11.11",
+    "bulkPlaceholder": "Dán giá hoặc “Sản phẩm 1290”",
+    "bulkAdd": "Thêm",
+    "itemNamePlaceholder": "Tên (tùy chọn)",
+    "itemPricePlaceholder": "Giá",
+    "addOne": "Thêm",
+    "cartSummary": "{n} món · {total}",
+    "undo": "Hoàn tác",
+    "emptyCartHint": "Thêm sản phẩm hoặc thử ví dụ.",
+    "remove": "Xóa",
+    "shippingTitle": "Miễn phí vận chuyển",
+    "shippingFeeLabel": "Phí ship",
+    "freeThresholdLabel": "Freeship từ",
+    "shipAfterLabel": "Tính freeship sau giảm giá",
+    "presetTitle": "Mẫu mã nhanh",
+    "customCoupon": "Mã tùy chỉnh",
+    "couponTypeAmount": "Giảm tiền",
+    "couponTypePercent": "Giảm %",
+    "minSpendLabel": "Tối thiểu",
+    "valueAmountLabel": "Giảm",
+    "valuePercentLabel": "% giảm",
+    "capLabel": "Tối đa",
+    "qtyLabel": "SL",
+    "addCoupon": "Thêm",
+    "activeCouponsTitle": "Mã đang chọn",
+    "noCoupons": "Chưa chọn mã.",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · -{pct}%",
+    "couponRuleCap": " (tối đa {cap})",
+    "resultPayable": "Tổng trả",
+    "resultSaved": "Tiết kiệm",
+    "resultDiscount": "Giảm giá",
+    "resultShipping": "Phí ship",
+    "vsSingleBetter": "Rẻ hơn gộp 1 đơn {diff}",
+    "vsSingleSame": "Nên gộp 1 đơn",
+    "modeExact": "Tối ưu chính xác",
+    "modeHeuristic": "Nhanh gần đúng",
+    "orderLabel": "Đơn {n}",
+    "orderSubtotal": "Tạm tính",
+    "orderDiscount": "Giảm",
+    "orderShipping": "Ship",
+    "orderFreeShip": "Miễn phí",
+    "orderPayable": "Thanh toán",
+    "noCouponUsed": "Không dùng mã",
+    "hintShipping": "Thiếu {gap} để freeship ({gain})",
+    "hintCoupon": "Thiếu {gap} dùng “{name}” (~{gain})",
+    "unusedTitle": "Mã chưa dùng",
+    "copyPlan": "Sao chép",
+    "sharePlan": "Chia sẻ",
+    "downloadTxt": "Lưu .txt",
+    "copiedToast": "Đã sao chép",
+    "sharedToast": "Đã sao chép liên kết",
+    "clearedToast": "Đã xóa. Có thể hoàn tác.",
+    "invalidPriceToast": "Nhập giá > 0",
+    "invalidCouponToast": "Kiểm tra mức tối thiểu và giảm giá",
+    "parsedToast": "Đã thêm {n} món",
+    "helpIntro": "Tính cục bộ cách chia đơn tiết kiệm nhất.",
+    "helpAlgo": "Đến 14 món: quy hoạch động chính xác.",
+    "helpPrefs": "Tùy chọn",
+    "helpPrivacy": "Không tải dữ liệu lên máy chủ.",
+    "errorRecovery": "Đã xảy ra lỗi. Tải lại hoặc đặt lại.",
+    "reloadBtn": "Tải lại",
+    "resetDataBtn": "Đặt lại",
+    "toggleCoupon": "Bật/tắt mã",
+    "itemCountUnit": "món"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "คำนวณแยกออร์เดอร์",
+    "otherApps": "แอปอื่นจาก TaiOne ↗",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "step1Title": "1. สินค้า",
+    "step2Title": "2. คูปองและค่าส่ง",
+    "step3Title": "3. แผนแยกที่คุ้มสุด",
+    "sampleBtn": "ตัวอย่าง",
+    "bulkPlaceholder": "วางราคาหรือ “ชื่อสินค้า 1290”",
+    "bulkAdd": "เพิ่ม",
+    "itemNamePlaceholder": "ชื่อ (ไม่บังคับ)",
+    "itemPricePlaceholder": "ราคา",
+    "addOne": "เพิ่ม",
+    "cartSummary": "{n} ชิ้น · {total}",
+    "undo": "เลิกทำ",
+    "emptyCartHint": "เพิ่มสินค้าหรือลองกดตัวอย่าง",
+    "remove": "ลบ",
+    "shippingTitle": "ส่งฟรี",
+    "shippingFeeLabel": "ค่าส่ง",
+    "freeThresholdLabel": "ส่งฟรีเมื่อครบ",
+    "shipAfterLabel": "คำนวณส่งฟรีหลังหักส่วนลด",
+    "presetTitle": "คูปองแนะนำ",
+    "customCoupon": "กำหนดคูปองเอง",
+    "couponTypeAmount": "ลดเป็นเงิน",
+    "couponTypePercent": "ลดเป็น %",
+    "minSpendLabel": "ขั้นต่ำ",
+    "valueAmountLabel": "ส่วนลด",
+    "valuePercentLabel": "% ลด",
+    "capLabel": "สูงสุด",
+    "qtyLabel": "จำนวน",
+    "addCoupon": "เพิ่ม",
+    "activeCouponsTitle": "คูปองที่เลือก",
+    "noCoupons": "ยังไม่เลือกคูปอง",
+    "couponRuleAmount": "{min} − {val}",
+    "couponRulePercent": "{min} · ลด {pct}%",
+    "couponRuleCap": " (สูงสุด {cap})",
+    "resultPayable": "ยอดจ่ายรวม",
+    "resultSaved": "ประหยัดรวม",
+    "resultDiscount": "ส่วนลด",
+    "resultShipping": "ค่าส่ง",
+    "vsSingleBetter": "ประหยัดกว่าสั่งรวม {diff}",
+    "vsSingleSame": "สั่งรวม 1 ออร์เดอร์คุ้มสุด",
+    "modeExact": "แม่นยำสูงสุด",
+    "modeHeuristic": "เร็วใกล้เคียง",
+    "orderLabel": "ออร์เดอร์ {n}",
+    "orderSubtotal": "ยอดรวม",
+    "orderDiscount": "ส่วนลด",
+    "orderShipping": "ค่าส่ง",
+    "orderFreeShip": "ฟรี",
+    "orderPayable": "จ่าย",
+    "noCouponUsed": "ไม่ใช้คูปอง",
+    "hintShipping": "ขาด {gap} ส่งฟรี ({gain})",
+    "hintCoupon": "ขาด {gap} ใช้ “{name}” (~{gain})",
+    "unusedTitle": "คูปองไม่ได้ใช้",
+    "copyPlan": "คัดลอก",
+    "sharePlan": "แชร์",
+    "downloadTxt": "บันทึก .txt",
+    "copiedToast": "คัดลอกแล้ว",
+    "sharedToast": "คัดลอกลิงก์แล้ว",
+    "clearedToast": "ล้างแล้ว กดเลิกทำได้",
+    "invalidPriceToast": "กรอกราคามากกว่า 0",
+    "invalidCouponToast": "ตรวจขั้นต่ำและส่วนลด",
+    "parsedToast": "เพิ่มแล้ว {n} ชิ้น",
+    "helpIntro": "คำนวณแยกออร์เดอร์ให้ประหยัดสุดบนอุปกรณ์ของคุณ",
+    "helpAlgo": "ไม่เกิน 14 ชิ้น ใช้ DP แม่นยำ",
+    "helpPrefs": "การตั้งค่า",
+    "helpPrivacy": "ไม่อัปโหลดข้อมูล",
+    "errorRecovery": "เกิดข้อผิดพลาด โหลดใหม่หรือรีเซ็ต",
+    "reloadBtn": "โหลดใหม่",
+    "resetDataBtn": "รีเซ็ต",
+    "toggleCoupon": "เปิด/ปิดคูปอง",
+    "itemCountUnit": "ชิ้น"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure optimization and parsing logic for Cart Split (拆單算券機).
+// Zero DOM or network dependencies so Node tests can verify invariants directly.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.CartSplitSolver = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const EXACT_LIMIT = 14;
+  const MAX_ITEMS = 80;
+  const MAX_PRICE = 10000000;
+  const MAX_COUPON_SLOTS_EXACT = 10;
+
+  // Deterministic PRNG (Mulberry32) for reproducible heuristic multi-start runs.
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function clampInt(value, min, max, fallback) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function sanitizePrice(value) {
+    const cleaned = String(value ?? '').replace(/[,\s$NTnt元¥￥]/g, '').trim();
+    if (!cleaned) return null;
+    const n = Number(cleaned);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    const rounded = Math.round(n);
+    if (rounded <= 0 || rounded > MAX_PRICE) return null;
+    return rounded;
+  }
+
+  function sanitizeItem(raw, fallbackIndex) {
+    const price = sanitizePrice(raw?.price);
+    if (!price) return null;
+    const name = String(raw?.name ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 32);
+    return {
+      id: String(raw?.id || ('i' + fallbackIndex)),
+      name,
+      price
+    };
+  }
+
+  function sanitizeCoupon(raw, fallbackIndex) {
+    const type = raw?.type === 'percent' ? 'percent' : 'amount';
+    const minSpend = clampInt(raw?.minSpend, 0, MAX_PRICE, 0);
+    const qty = clampInt(raw?.qty ?? 1, 1, 10, 1);
+    const enabled = raw?.enabled !== false;
+    const cap = clampInt(raw?.cap ?? 0, 0, MAX_PRICE, 0);
+    let value;
+    if (type === 'percent') {
+      // value stores discount percentage off (e.g., 10 = 10% off = 9折, 15 = 15% off = 85折).
+      value = clampInt(raw?.value, 1, 90, 10);
+    } else {
+      value = clampInt(raw?.value, 1, MAX_PRICE, 100);
+    }
+    const label = String(raw?.label ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 36);
+    return {
+      id: String(raw?.id || ('c' + fallbackIndex)),
+      label,
+      type,
+      minSpend,
+      value,
+      cap,
+      qty,
+      enabled
+    };
+  }
+
+  function sanitizeShipping(raw) {
+    return {
+      fee: clampInt(raw?.fee ?? 60, 0, 10000, 60),
+      freeThreshold: clampInt(raw?.freeThreshold ?? 499, 0, MAX_PRICE, 499),
+      checkAfterDiscount: raw?.checkAfterDiscount !== false
+    };
+  }
+
+  // Parse bulk pasted items:
+  // Supports "1290 650 390", "藍牙耳機 1290\n護手霜 650", "1290, 650, 390", "650 護手霜", "耳機: 1,290元", "咖啡*2 150"?
+  // Focus on simple, predictable parsing so users never hit surprising multipliers.
+  function parseBulkItems(text, startIndex = 1) {
+    const raw = String(text ?? '').trim();
+    if (!raw) return [];
+    const results = [];
+    const lines = raw.split(/[\r\n;；、]+/).map(s => s.trim()).filter(Boolean);
+    let idx = startIndex;
+
+    const pushItem = (name, priceToken) => {
+      const price = sanitizePrice(priceToken);
+      if (!price || results.length >= MAX_ITEMS) return false;
+      const cleanName = String(name || '').replace(/^[:：\-–—,\s]+|[:：\-–—,\s]+$/g, '').trim().slice(0, 32);
+      results.push({ id: 'i' + Date.now().toString(36) + '_' + (idx++), name: cleanName, price });
+      return true;
+    };
+
+    for (const line of lines) {
+      // Case 1: line is purely numbers separated by whitespace or commas (e.g., "1290 650, 390 1,200")
+      const normalizedNums = line.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
+      const pureTokens = normalizedNums.split(/[\s,]+/).filter(Boolean);
+      const allNumeric = pureTokens.length > 0 && pureTokens.every(tok => /^\$?(?:NT\$?)?\d+(?:\.\d+)?元?$/i.test(tok));
+      if (allNumeric) {
+        for (const tok of pureTokens) pushItem('', tok);
+        continue;
+      }
+
+      // Case 2: comma-separated segments each possibly containing "name price"
+      const commaParts = normalizedNums.split(',').map(s => s.trim()).filter(Boolean);
+      for (const part of commaParts) {
+        const trailingMatch = part.match(/^(.+?)\s*[:：\-]?\s*\$?(?:NT\$?)?(\d+(?:\.\d+)?)\s*元?$/i);
+        if (trailingMatch && !/^\d+$/.test(trailingMatch[1].trim())) {
+          pushItem(trailingMatch[1], trailingMatch[2]);
+          continue;
+        }
+        const leadingMatch = part.match(/^\$?(?:NT\$?)?(\d+(?:\.\d+)?)\s*元?\s+(.+)$/i);
+        if (leadingMatch) {
+          pushItem(leadingMatch[2], leadingMatch[1]);
+          continue;
+        }
+        // Fallback: extract any numeric tokens from the segment
+        const numMatches = part.match(/\d+(?:\.\d+)?/g);
+        if (numMatches && numMatches.length === 1) {
+          const name = part.replace(numMatches[0], '').replace(/[$元]|NT\$/gi, '');
+          pushItem(name, numMatches[0]);
+        } else if (numMatches) {
+          for (const tok of numMatches) pushItem('', tok);
+        }
+      }
+    }
+    return results;
+  }
+
+  function calcDiscount(subtotal, coupon) {
+    if (!coupon || subtotal < coupon.minSpend || subtotal <= 0) return 0;
+    let disc = 0;
+    if (coupon.type === 'percent') {
+      // Conservative rounding down to integer TWD.
+      disc = Math.floor(subtotal * coupon.value / 100);
+    } else {
+      disc = coupon.value;
+    }
+    if (coupon.cap > 0) disc = Math.min(disc, coupon.cap);
+    return Math.max(0, Math.min(subtotal, Math.floor(disc)));
+  }
+
+  function calcShipping(subtotal, discount, shipping) {
+    if (!shipping || shipping.fee <= 0) return 0;
+    if (shipping.freeThreshold <= 0) return shipping.fee;
+    const base = shipping.checkAfterDiscount ? (subtotal - discount) : subtotal;
+    return base >= shipping.freeThreshold ? 0 : shipping.fee;
+  }
+
+  function orderMetrics(subtotal, coupon, shipping) {
+    const discount = calcDiscount(subtotal, coupon);
+    const shipFee = calcShipping(subtotal, discount, shipping);
+    const payable = subtotal - discount + shipFee;
+    return { subtotal, discount, shipping: shipFee, payable };
+  }
+
+  function expandCoupons(coupons) {
+    const slots = [];
+    for (const c of coupons) {
+      if (!c.enabled) continue;
+      for (let q = 0; q < c.qty; q++) {
+        slots.push({
+          ...c,
+          slotKey: c.id + '#' + q,
+          signature: [c.type, c.minSpend, c.value, c.cap].join(':')
+        });
+      }
+    }
+    // Sort stronger / higher-threshold coupons first to speed pruning.
+    slots.sort((a, b) => {
+      const valA = a.type === 'amount' ? a.value : a.minSpend * a.value / 100 + (a.cap || 500);
+      const valB = b.type === 'amount' ? b.value : b.minSpend * b.value / 100 + (b.cap || 500);
+      return valB - valA || b.minSpend - a.minSpend;
+    });
+    return slots;
+  }
+
+  function bestSingleOrderBaseline(totalSubtotal, slots, shipping) {
+    let best = orderMetrics(totalSubtotal, null, shipping);
+    let bestCoupon = null;
+    for (const c of slots) {
+      if (totalSubtotal < c.minSpend) continue;
+      const m = orderMetrics(totalSubtotal, c, shipping);
+      if (m.payable < best.payable || (m.payable === best.payable && m.discount > best.discount)) {
+        best = m;
+        bestCoupon = c;
+      }
+    }
+    return { ...best, coupon: bestCoupon };
+  }
+
+  // Exact subset-partition DP over coupons (array size is always 2^n, independent of coupon count!).
+  function solveExact(items, slots, shipping) {
+    const n = items.length;
+    const totalMasks = 1 << n;
+    const fullMask = totalMasks - 1;
+
+    // Precompute subset sums in O(2^n).
+    const sums = new Int32Array(totalMasks);
+    for (let mask = 1; mask < totalMasks; mask++) {
+      const lsb = mask & -mask;
+      const bit = 31 - Math.clz32(lsb);
+      sums[mask] = sums[mask ^ lsb] + items[bit].price;
+    }
+
+    // Filter out coupons whose minSpend exceeds the whole cart (they can never apply).
+    const usable = slots.filter(c => c.minSpend <= sums[fullMask]);
+
+    const INF = 0x3fffffff;
+    const dpCost = new Int32Array(totalMasks).fill(INF);
+    const dpOrders = new Int16Array(totalMasks).fill(0);
+    const dpDisc = new Int32Array(totalMasks).fill(0);
+    dpCost[0] = 0;
+
+    // Record transitions per coupon layer for exact reconstruction.
+    const layers = [];
+
+    for (let ci = 0; ci < usable.length; ci++) {
+      const coupon = usable[ci];
+      const nextCost = new Int32Array(dpCost);
+      const nextOrders = new Int16Array(dpOrders);
+      const nextDisc = new Int32Array(dpDisc);
+      const chosenSub = new Int32Array(totalMasks).fill(0);
+      let anyImproved = false;
+
+      // Only masks with sum >= minSpend can accept this coupon.
+      for (let mask = 1; mask < totalMasks; mask++) {
+        if (sums[mask] < coupon.minSpend) continue;
+        // Iterate submasks of mask that meet coupon.minSpend.
+        // Fast pruning: iterate sub descending, skip if sums[sub] < minSpend or prev unreachable.
+        let bestC = nextCost[mask];
+        let bestO = nextOrders[mask];
+        let bestD = nextDisc[mask];
+        let bestS = 0;
+
+        for (let sub = mask; sub > 0; sub = (sub - 1) & mask) {
+          const prev = mask ^ sub;
+          const prevCost = dpCost[prev];
+          if (prevCost >= INF) continue;
+          const subSum = sums[sub];
+          if (subSum < coupon.minSpend) continue;
+
+          const disc = calcDiscount(subSum, coupon);
+          const ship = calcShipping(subSum, disc, shipping);
+          const candCost = prevCost + subSum - disc + ship;
+          const candOrders = dpOrders[prev] + 1;
+          const candDisc = dpDisc[prev] + disc;
+
+          if (
+            candCost < bestC ||
+            (candCost === bestC && candDisc > bestD) ||
+            (candCost === bestC && candDisc === bestD && candOrders < bestO)
+          ) {
+            bestC = candCost;
+            bestO = candOrders;
+            bestD = candDisc;
+            bestS = sub;
+          }
+        }
+        if (bestS !== 0) {
+          nextCost[mask] = bestC;
+          nextOrders[mask] = bestO;
+          nextDisc[mask] = bestD;
+          chosenSub[mask] = bestS;
+          anyImproved = true;
+        }
+      }
+
+      if (anyImproved) {
+        dpCost.set(nextCost);
+        dpOrders.set(nextOrders);
+        dpDisc.set(nextDisc);
+        layers.push({ coupon, chosenSub });
+      }
+    }
+
+    // Choose best split adding at most one no-coupon leftover order (merging no-coupon orders is always <= separate).
+    let bestTotal = INF;
+    let bestOrdersCount = 0;
+    let bestTotalDisc = 0;
+    let bestCoveredMask = 0;
+
+    for (let mask = 0; mask < totalMasks; mask++) {
+      if (dpCost[mask] >= INF) continue;
+      const rem = fullMask ^ mask;
+      let total = dpCost[mask];
+      let ordersCount = dpOrders[mask];
+      const totalDisc = dpDisc[mask];
+      if (rem !== 0) {
+        total += sums[rem] + calcShipping(sums[rem], 0, shipping);
+        ordersCount += 1;
+      }
+      if (
+        total < bestTotal ||
+        (total === bestTotal && totalDisc > bestTotalDisc) ||
+        (total === bestTotal && totalDisc === bestTotalDisc && ordersCount < bestOrdersCount)
+      ) {
+        bestTotal = total;
+        bestOrdersCount = ordersCount;
+        bestTotalDisc = totalDisc;
+        bestCoveredMask = mask;
+      }
+    }
+
+    // Reconstruct orders.
+    const orders = [];
+    let cur = bestCoveredMask;
+    for (let li = layers.length - 1; li >= 0; li--) {
+      const sub = layers[li].chosenSub[cur];
+      if (sub !== 0) {
+        const orderItems = [];
+        for (let b = 0; b < n; b++) {
+          if (sub & (1 << b)) orderItems.push(items[b]);
+        }
+        orders.push({ items: orderItems, coupon: layers[li].coupon });
+        cur ^= sub;
+      }
+    }
+    const leftover = fullMask ^ bestCoveredMask;
+    if (leftover !== 0) {
+      const orderItems = [];
+      for (let b = 0; b < n; b++) {
+        if (leftover & (1 << b)) orderItems.push(items[b]);
+      }
+      orders.push({ items: orderItems, coupon: null });
+    }
+    orders.reverse();
+    return { orders, exact: true };
+  }
+
+  // Greedy subset selection for heuristic initialization: find subset >= minSpend with smallest overshoot.
+  function pickSubsetForCoupon(pool, minSpend, shipping, rng) {
+    const total = pool.reduce((s, it) => s + it.price, 0);
+    if (total < minSpend) return null;
+    if (minSpend <= 0) return pool.length ? [0] : null;
+
+    // Sort indices by price descending (with tiny deterministic jitter when rng provided).
+    const order = pool.map((_, idx) => idx);
+    if (rng) {
+      order.sort((a, b) => (pool[b].price * (0.92 + rng() * 0.16)) - (pool[a].price * (0.92 + rng() * 0.16)));
+    } else {
+      order.sort((a, b) => pool[b].price - pool[a].price);
+    }
+
+    // Try fast constructive fill targeting threshold.
+    const chosen = [];
+    let sum = 0;
+    const minTarget = shipping?.freeThreshold > minSpend ? minSpend : minSpend;
+    for (const idx of order) {
+      if (sum < minTarget) {
+        chosen.push(idx);
+        sum += pool[idx].price;
+      }
+    }
+    if (sum < minSpend) return null;
+
+    // Prune redundant items that keep sum >= minSpend to minimize wasted spend.
+    chosen.sort((a, b) => pool[a].price - pool[b].price);
+    const kept = [];
+    for (let i = 0; i < chosen.length; i++) {
+      const idx = chosen[i];
+      if (sum - pool[idx].price >= minSpend) {
+        sum -= pool[idx].price;
+      } else {
+        kept.push(idx);
+      }
+    }
+    return kept;
+  }
+
+  // Assign available coupon slots to non-empty order subtotals using best greedy/exact matching.
+  function assignBestCoupons(groups, slots, shipping) {
+    const activeGroups = groups.filter(g => g.length > 0);
+    const k = activeGroups.length;
+    const m = slots.length;
+    if (k === 0) return { orders: [], payable: 0, discount: 0 };
+
+    const subtotals = activeGroups.map(g => g.reduce((s, it) => s + it.price, 0));
+
+    // When both groups and coupons are small, do exact DP bitmask assignment?
+    // Or if k <= 8 and m <= 12, use quick DFS with upper bound. Otherwise greedy saving assignment.
+    const baseCost = subtotals.map(st => st + calcShipping(st, 0, shipping));
+    let bestAssign = new Array(k).fill(null);
+    let bestTotal = baseCost.reduce((s, c) => s + c, 0);
+    let bestDisc = 0;
+
+    if (k <= 7 && m <= 14) {
+      // Precompute saving table: gain(gi, ci) = baseCost[gi] - metric(gi, ci).payable
+      const gains = subtotals.map((st, gi) =>
+        slots.map(c => {
+          if (st < c.minSpend) return null;
+          const met = orderMetrics(st, c, shipping);
+          return { gain: baseCost[gi] - met.payable, disc: met.discount };
+        })
+      );
+      const maxGainPerGroup = subtotals.map((_, gi) => {
+        let mg = 0;
+        for (let ci = 0; ci < m; ci++) {
+          if (gains[gi][ci] && gains[gi][ci].gain > mg) mg = gains[gi][ci].gain;
+        }
+        return mg;
+      });
+      const suffixMax = new Array(k + 1).fill(0);
+      for (let gi = k - 1; gi >= 0; gi--) suffixMax[gi] = suffixMax[gi + 1] + maxGainPerGroup[gi];
+
+      const used = new Uint8Array(m);
+      const cur = new Array(k).fill(null);
+      let maxGain = 0;
+      let maxDisc = 0;
+      const baseSum = bestTotal;
+
+      const dfs = (gi, accGain, accDisc) => {
+        if (accGain + suffixMax[gi] < maxGain) return;
+        if (gi === k) {
+          if (accGain > maxGain || (accGain === maxGain && accDisc > maxDisc)) {
+            maxGain = accGain;
+            maxDisc = accDisc;
+            bestAssign = cur.slice();
+            bestTotal = baseSum - maxGain;
+            bestDisc = maxDisc;
+          }
+          return;
+        }
+        // Try usable coupons sorted by gain descending, deduplicating identical signatures.
+        const seenSig = new Set();
+        const opts = [];
+        for (let ci = 0; ci < m; ci++) {
+          if (used[ci]) continue;
+          const entry = gains[gi][ci];
+          if (!entry || entry.gain < 0) continue;
+          const sig = slots[ci].signature;
+          if (seenSig.has(sig)) continue;
+          seenSig.add(sig);
+          opts.push({ ci, gain: entry.gain, disc: entry.disc });
+        }
+        opts.sort((a, b) => b.gain - a.gain || b.disc - a.disc);
+        for (const opt of opts) {
+          used[opt.ci] = 1;
+          cur[gi] = slots[opt.ci];
+          dfs(gi + 1, accGain + opt.gain, accDisc + opt.disc);
+          used[opt.ci] = 0;
+        }
+        cur[gi] = null;
+        dfs(gi + 1, accGain, accDisc);
+      };
+      dfs(0, 0, 0);
+    } else {
+      // Fast greedy max-saving matching for large coupon pools.
+      const pairs = [];
+      for (let gi = 0; gi < k; gi++) {
+        for (let ci = 0; ci < m; ci++) {
+          const st = subtotals[gi];
+          const c = slots[ci];
+          if (st < c.minSpend) continue;
+          const met = orderMetrics(st, c, shipping);
+          const gain = baseCost[gi] - met.payable;
+          if (gain >= 0) pairs.push({ gi, ci, gain, disc: met.discount });
+        }
+      }
+      pairs.sort((a, b) => b.gain - a.gain || b.disc - a.disc);
+      const usedG = new Uint8Array(k);
+      const usedC = new Uint8Array(m);
+      let totalGain = 0;
+      let totalDisc = 0;
+      for (const p of pairs) {
+        if (usedG[p.gi] || usedC[p.ci]) continue;
+        usedG[p.gi] = 1;
+        usedC[p.ci] = 1;
+        bestAssign[p.gi] = slots[p.ci];
+        totalGain += p.gain;
+        totalDisc += p.disc;
+      }
+      bestTotal -= totalGain;
+      bestDisc = totalDisc;
+    }
+
+    const orders = activeGroups.map((g, gi) => ({ items: g, coupon: bestAssign[gi] }));
+    return { orders, payable: bestTotal, discount: bestDisc };
+  }
+
+  function isBetter(a, b) {
+    if (a.payable !== b.payable) return a.payable < b.payable;
+    if (a.discount !== b.discount) return a.discount > b.discount;
+    return a.orders.length < b.orders.length;
+  }
+
+  function localRefine(initialGroups, slots, shipping) {
+    let groups = initialGroups.map(g => g.slice()).filter(g => g.length > 0);
+    let best = assignBestCoupons(groups, slots, shipping);
+
+    const maxIters = initialGroups.length > 8 ? 6 : 10;
+    for (let iter = 0; iter < maxIters; iter++) {
+      let improved = false;
+
+      // 1. Merge any two orders if it improves or ties with fewer orders.
+      for (let i = 0; i < groups.length && !improved; i++) {
+        for (let j = i + 1; j < groups.length; j++) {
+          const merged = groups.filter((_, idx) => idx !== i && idx !== j);
+          merged.push(groups[i].concat(groups[j]));
+          const cand = assignBestCoupons(merged, slots, shipping);
+          if (isBetter(cand, best)) {
+            groups = merged;
+            best = cand;
+            improved = true;
+            break;
+          }
+        }
+      }
+      if (improved) continue;
+
+      // 2. Move one item to another order (or into a new order if we have unused coupons).
+      const maxGroups = Math.min(groups.length + 1, slots.length + 1);
+      for (let i = 0; i < groups.length && !improved; i++) {
+        for (let ii = 0; ii < groups[i].length && !improved; ii++) {
+          const item = groups[i][ii];
+          const srcRest = groups[i].slice(0, ii).concat(groups[i].slice(ii + 1));
+          const targetLimit = groups.length < maxGroups ? groups.length + 1 : groups.length;
+          for (let j = 0; j < targetLimit; j++) {
+            if (j === i) continue;
+            if (j === groups.length && srcRest.length === 0) continue;
+            const nextGroups = groups.map((g, idx) => {
+              if (idx === i) return srcRest;
+              if (idx === j) return g.concat(item);
+              return g;
+            });
+            if (j === groups.length) nextGroups.push([item]);
+            const cleaned = nextGroups.filter(g => g.length > 0);
+            const cand = assignBestCoupons(cleaned, slots, shipping);
+            if (isBetter(cand, best)) {
+              groups = cleaned;
+              best = cand;
+              improved = true;
+              break;
+            }
+          }
+        }
+      }
+      if (improved) continue;
+
+      // 3. Swap two items across different orders.
+      for (let i = 0; i < groups.length && !improved; i++) {
+        for (let j = i + 1; j < groups.length && !improved; j++) {
+          for (let ii = 0; ii < groups[i].length && !improved; ii++) {
+            for (let jj = 0; jj < groups[j].length; jj++) {
+              const gi = groups[i].slice();
+              const gj = groups[j].slice();
+              const tmp = gi[ii];
+              gi[ii] = gj[jj];
+              gj[jj] = tmp;
+              const nextGroups = groups.slice();
+              nextGroups[i] = gi;
+              nextGroups[j] = gj;
+              const cand = assignBestCoupons(nextGroups, slots, shipping);
+              if (isBetter(cand, best)) {
+                groups = nextGroups;
+                best = cand;
+                improved = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (!improved) break;
+    }
+
+    return best;
+  }
+
+  function solveHeuristic(items, slots, shipping) {
+    const usable = slots.filter(c => c.minSpend <= items.reduce((s, it) => s + it.price, 0));
+    const starts = [];
+
+    // Start 0: all in one order.
+    starts.push([items.slice()]);
+
+    // Start 1..2: greedy threshold packing with coupons sorted by discount-per-threshold and by raw value.
+    const couponOrders = [
+      usable.slice(),
+      usable.slice().sort((a, b) => b.minSpend - a.minSpend),
+      usable.slice().sort((a, b) => {
+        const ra = (a.type === 'amount' ? a.value : a.minSpend * a.value / 100) / Math.max(1, a.minSpend);
+        const rb = (b.type === 'amount' ? b.value : b.minSpend * b.value / 100) / Math.max(1, b.minSpend);
+        return rb - ra;
+      })
+    ];
+
+    for (const cOrd of couponOrders) {
+      let pool = items.slice();
+      const groups = [];
+      for (const c of cOrd) {
+        if (!pool.length) break;
+        const picked = pickSubsetForCoupon(pool, c.minSpend, shipping, null);
+        if (!picked) continue;
+        const pickSet = new Set(picked);
+        groups.push(pool.filter((_, idx) => pickSet.has(idx)));
+        pool = pool.filter((_, idx) => !pickSet.has(idx));
+      }
+      if (pool.length) groups.push(pool);
+      if (groups.length) starts.push(groups);
+    }
+
+    // Multi-start deterministic randomized packing.
+    const rng = mulberry32(20261111 + items.length * 131 + usable.length * 17);
+    const numRandom = items.length > 24 ? 6 : 14;
+    for (let s = 0; s < numRandom; s++) {
+      let pool = items.slice();
+      const cOrd = usable.slice().sort(() => rng() - 0.5);
+      const groups = [];
+      for (const c of cOrd) {
+        if (!pool.length) break;
+        const picked = pickSubsetForCoupon(pool, c.minSpend, shipping, rng);
+        if (!picked) continue;
+        const pickSet = new Set(picked);
+        groups.push(pool.filter((_, idx) => pickSet.has(idx)));
+        pool = pool.filter((_, idx) => !pickSet.has(idx));
+      }
+      if (pool.length) groups.push(pool);
+      if (groups.length) starts.push(groups);
+    }
+
+    let globalBest = assignBestCoupons([items.slice()], slots, shipping);
+    for (const g of starts) {
+      const refined = localRefine(g, usable, shipping);
+      if (isBetter(refined, globalBest)) globalBest = refined;
+    }
+
+    return { orders: globalBest.orders, exact: false };
+  }
+
+  function buildHintsForOrder(order, unusedCoupons, shipping) {
+    const hints = [];
+    // 1. Free shipping gap hint.
+    if (shipping.fee > 0 && shipping.freeThreshold > 0 && order.shipping > 0) {
+      const base = shipping.checkAfterDiscount ? (order.subtotal - order.discount) : order.subtotal;
+      const gap = shipping.freeThreshold - base;
+      if (gap > 0) {
+        hints.push({
+          kind: 'shipping',
+          gap,
+          gain: shipping.fee,
+          threshold: shipping.freeThreshold
+        });
+      }
+    }
+
+    // 2. Coupon upgrade / unused coupon gap hints (top 1–2 most relevant).
+    const seen = new Set();
+    const cHints = [];
+    for (const c of unusedCoupons) {
+      if (seen.has(c.signature)) continue;
+      seen.add(c.signature);
+      const gap = c.minSpend - order.subtotal;
+      if (gap <= 0) continue;
+      // Hypothetical discount if user adds `gap` dollars to reach c.minSpend
+      const projectedSub = c.minSpend;
+      const projectedDisc = calcDiscount(projectedSub, c);
+      const netGain = projectedDisc - order.discount;
+      if (netGain > 0) {
+        cHints.push({
+          kind: 'coupon',
+          gap,
+          gain: netGain,
+          coupon: c
+        });
+      }
+    }
+    cHints.sort((a, b) => a.gap - b.gap || b.gain - a.gain);
+    if (cHints.length) hints.push(cHints[0]);
+    if (cHints.length > 1 && cHints[1].gain > cHints[0].gain * 1.4 && cHints[1].gap <= cHints[0].gap + 1000) {
+      hints.push(cHints[1]);
+    }
+    return hints;
+  }
+
+  function optimizeCart(rawItems, rawCoupons, rawShipping) {
+    const items = (rawItems || []).map((it, idx) => sanitizeItem(it, idx + 1)).filter(Boolean).slice(0, MAX_ITEMS);
+    const coupons = (rawCoupons || []).map((c, idx) => sanitizeCoupon(c, idx + 1));
+    const shipping = sanitizeShipping(rawShipping);
+    const slots = expandCoupons(coupons);
+
+    if (!items.length) {
+      return {
+        empty: true,
+        exact: true,
+        itemCount: 0,
+        subtotal: 0,
+        totalDiscount: 0,
+        totalShipping: 0,
+        totalPayable: 0,
+        totalSavedVsRaw: 0,
+        savedVsSingleOrder: 0,
+        singleOrder: { subtotal: 0, discount: 0, shipping: 0, payable: 0, coupon: null },
+        orders: [],
+        unusedCoupons: slots,
+        solverMode: 'exact'
+      };
+    }
+
+    const totalSubtotal = items.reduce((s, it) => s + it.price, 0);
+    const singleOrder = bestSingleOrderBaseline(totalSubtotal, slots, shipping);
+
+    const canExact = items.length <= EXACT_LIMIT && slots.length <= MAX_COUPON_SLOTS_EXACT;
+    const rawResult = canExact
+      ? solveExact(items, slots, shipping)
+      : solveHeuristic(items, slots, shipping);
+
+    // Enrich orders with metrics and sort coupon orders first, highest subtotal first.
+    const usedKeys = new Set();
+    const orders = rawResult.orders.map(o => {
+      const subtotal = o.items.reduce((s, it) => s + it.price, 0);
+      const metrics = orderMetrics(subtotal, o.coupon, shipping);
+      if (o.coupon?.slotKey) usedKeys.add(o.coupon.slotKey);
+      return {
+        items: o.items.slice().sort((a, b) => b.price - a.price),
+        coupon: o.coupon,
+        ...metrics
+      };
+    });
+
+    orders.sort((a, b) => {
+      if (Boolean(a.coupon) !== Boolean(b.coupon)) return a.coupon ? -1 : 1;
+      return b.subtotal - a.subtotal;
+    });
+
+    const unusedCoupons = slots.filter(c => !usedKeys.has(c.slotKey));
+
+    // Attach upsell hints for each order.
+    for (const order of orders) {
+      order.hints = buildHintsForOrder(order, unusedCoupons, shipping);
+    }
+
+    const totalDiscount = orders.reduce((s, o) => s + o.discount, 0);
+    const totalShipping = orders.reduce((s, o) => s + o.shipping, 0);
+    const totalPayable = orders.reduce((s, o) => s + o.payable, 0);
+    const rawWithSingleShip = totalSubtotal + calcShipping(totalSubtotal, 0, shipping);
+    const totalSavedVsRaw = Math.max(0, rawWithSingleShip - totalPayable);
+    const savedVsSingleOrder = Math.max(0, singleOrder.payable - totalPayable);
+
+    return {
+      empty: false,
+      exact: rawResult.exact,
+      solverMode: rawResult.exact ? 'exact' : 'heuristic',
+      itemCount: items.length,
+      subtotal: totalSubtotal,
+      totalDiscount,
+      totalShipping,
+      totalPayable,
+      rawWithSingleShip,
+      totalSavedVsRaw,
+      savedVsSingleOrder,
+      singleOrder,
+      orders,
+      unusedCoupons
+    };
+  }
+
+  // Safe URL fragment encoder/decoder (#state=...) for shareable calculation links.
+  function encodeState(state) {
+    try {
+      const compact = {
+        v: 1,
+        i: (state.items || []).slice(0, MAX_ITEMS).map(it => [it.name || '', it.price]),
+        c: (state.coupons || []).slice(0, 30).map(c => [
+          c.type === 'percent' ? 1 : 0,
+          c.minSpend,
+          c.value,
+          c.cap || 0,
+          c.qty || 1,
+          c.enabled === false ? 0 : 1,
+          c.label || ''
+        ]),
+        s: [state.shipping?.fee ?? 60, state.shipping?.freeThreshold ?? 499, state.shipping?.checkAfterDiscount === false ? 0 : 1]
+      };
+      const json = JSON.stringify(compact);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+    } catch {
+      return '';
+    }
+  }
+
+  function decodeState(encoded) {
+    try {
+      if (!encoded || encoded.length > 16000 || !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+      const padded = encoded.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((encoded.length + 3) % 4);
+      const bin = atob(padded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || data.v !== 1 || !Array.isArray(data.i) || !Array.isArray(data.c) || !Array.isArray(data.s)) {
+        return null;
+      }
+      const items = data.i.slice(0, MAX_ITEMS).map((arr, idx) =>
+        Array.isArray(arr) ? sanitizeItem({ name: arr[0], price: arr[1], id: 'si' + (idx + 1) }, idx + 1) : null
+      ).filter(Boolean);
+      const coupons = data.c.slice(0, 30).map((arr, idx) =>
+        Array.isArray(arr) ? sanitizeCoupon({
+          id: 'sc' + (idx + 1),
+          type: arr[0] === 1 ? 'percent' : 'amount',
+          minSpend: arr[1],
+          value: arr[2],
+          cap: arr[3],
+          qty: arr[4],
+          enabled: arr[5] !== 0,
+          label: arr[6] || ''
+        }, idx + 1) : null
+      ).filter(Boolean);
+      const shipping = sanitizeShipping({
+        fee: data.s[0],
+        freeThreshold: data.s[1],
+        checkAfterDiscount: data.s[2] !== 0
+      });
+      return { items, coupons, shipping };
+    } catch {
+      return null;
+    }
+  }
+
+  // Format a Taiwan Double 11 preset scenario showcasing multi-order optimization clearly.
+  function double11Sample() {
+    return {
+      items: [
+        { id: 'd1', name: '藍牙耳機', price: 1290 },
+        { id: 'd2', name: '機械鍵盤', price: 1680 },
+        { id: 'd3', name: '快充行動電源', price: 690 },
+        { id: 'd4', name: '咖啡濾掛禮盒', price: 420 },
+        { id: 'd5', name: '保暖刷毛外套', price: 980 },
+        { id: 'd6', name: '護手霜組', price: 320 }
+      ],
+      coupons: [
+        { id: 'dc1', label: '', type: 'amount', minSpend: 999, value: 100, cap: 0, qty: 2, enabled: true },
+        { id: 'dc2', label: '', type: 'percent', minSpend: 1500, value: 10, cap: 300, qty: 1, enabled: true },
+        { id: 'dc3', label: '', type: 'amount', minSpend: 2500, value: 300, cap: 0, qty: 1, enabled: true }
+      ],
+      shipping: { fee: 60, freeThreshold: 499, checkAfterDiscount: true }
+    };
+  }
+
+  return {
+    EXACT_LIMIT,
+    MAX_ITEMS,
+    MAX_COUPON_SLOTS_EXACT,
+    sanitizeItem,
+    sanitizeCoupon,
+    sanitizeShipping,
+    parseBulkItems,
+    calcDiscount,
+    calcShipping,
+    orderMetrics,
+    optimizeCart,
+    encodeState,
+    decodeState,
+    double11Sample
+  };
+});
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const langStorageKey = 'cart-split.language';
+  const stateStorageKey = 'cart-split.state';
+  const SCHEMA_VERSION = 1;
+  const Solver = window.CartSplitSolver;
+
+  const PRESET_COUPONS = [
+    { key: 'p999', type: 'amount', minSpend: 999, value: 100, cap: 0 },
+    { key: 'p1500_9', type: 'percent', minSpend: 1500, value: 10, cap: 300 },
+    { key: 'p2000', type: 'amount', minSpend: 2000, value: 250, cap: 0 },
+    { key: 'p3000', type: 'amount', minSpend: 3000, value: 400, cap: 0 },
+    { key: 'p1000_85', type: 'percent', minSpend: 1000, value: 15, cap: 250 }
+  ];
+
+  const defaultState = () => ({
+    schemaVersion: SCHEMA_VERSION,
+    items: [],
+    coupons: [
+      { id: 'c_def1', label: '', type: 'amount', minSpend: 999, value: 100, cap: 0, qty: 1, enabled: true },
+      { id: 'c_def2', label: '', type: 'percent', minSpend: 1500, value: 10, cap: 300, qty: 1, enabled: true }
+    ],
+    shipping: { fee: 60, freeThreshold: 499, checkAfterDiscount: true }
+  });
+
+  // Global error escape hatch so users never face a silent broken screen.
+  const showErrorBanner = () => {
+    const banner = el('errorBanner');
+    if (banner) banner.hidden = false;
+  };
+  window.addEventListener('error', showErrorBanner);
+  window.addEventListener('unhandledrejection', showErrorBanner);
+
+  // Language state
+  const languageSelect = el('language');
+  let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { langChoice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+
+  const currentLang = () => langChoice || detectLanguage(navigator.languages, navigator.language);
+  const tr = () => messages[currentLang()] || messages.en;
+  const fmt = (template, vars) => String(template || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+  const money = n => '$' + Number(n || 0).toLocaleString('en-US');
+
+  // Render **bold** segments safely using DOM nodes (no innerHTML).
+  function setEmphasisText(node, text) {
+    if (!node) return;
+    node.replaceChildren();
+    const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        node.append(strong);
+      } else if (part) {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  // Format fold label for Chinese locales (e.g. 10% off -> 9 折, 15% off -> 85 折).
+  function formatFold(offPct) {
+    const remain = 100 - offPct;
+    if (remain % 10 === 0) return String(remain / 10);
+    return String(remain);
+  }
+
+  function formatCouponLabel(coupon) {
+    const t = tr();
+    if (!coupon) return t.noCouponUsed;
+    let base = '';
+    if (coupon.type === 'percent') {
+      base = fmt(t.couponRulePercent, {
+        min: money(coupon.minSpend),
+        pct: coupon.value,
+        fold: formatFold(coupon.value)
+      });
+    } else {
+      base = fmt(t.couponRuleAmount, {
+        min: money(coupon.minSpend),
+        val: money(coupon.value)
+      });
+    }
+    if (coupon.cap > 0) base += fmt(t.couponRuleCap, { cap: money(coupon.cap) });
+    return coupon.label ? coupon.label + ' · ' + base : base;
+  }
+
+  // Safe browser storage persistence with schemaVersion and corrupt-data fallback.
+  function sanitizeLoadedState(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const items = Array.isArray(raw.items)
+      ? raw.items.map((it, idx) => Solver.sanitizeItem(it, idx + 1)).filter(Boolean).slice(0, Solver.MAX_ITEMS)
+      : [];
+    const coupons = Array.isArray(raw.coupons)
+      ? raw.coupons.map((c, idx) => Solver.sanitizeCoupon(c, idx + 1)).slice(0, 30)
+      : defaultState().coupons;
+    const shipping = Solver.sanitizeShipping(raw.shipping);
+    return { schemaVersion: SCHEMA_VERSION, items, coupons, shipping };
+  }
+
+  function loadInitialState() {
+    // 1. Check shareable URL fragment (#state=...)
+    const hashRaw = location.hash ? location.hash.slice(1) : '';
+    if (hashRaw.includes('state=')) {
+      const params = new URLSearchParams(hashRaw);
+      const shared = Solver.decodeState(params.get('state'));
+      if (shared) {
+        if (location.protocol !== 'file:') {
+          params.delete('state');
+          const rest = params.toString();
+          try {
+            history.replaceState(null, '', location.pathname + location.search + (rest ? '#' + rest : ''));
+          } catch {}
+        }
+        return { schemaVersion: SCHEMA_VERSION, ...shared };
+      }
+    }
+    // 2. Fallback to safe saved storage
+    try {
+      const text = localStorage.getItem(stateStorageKey);
+      if (text) {
+        const parsed = JSON.parse(text);
+        const cleaned = sanitizeLoadedState(parsed);
+        if (cleaned) return cleaned;
+      }
+    } catch {}
+    // 3. Default fresh cart (preloaded with helpful default coupons, ready in 1 second)
+    return defaultState();
+  }
+
+  let state = loadInitialState();
+  let undoBackup = null;
+  let lastResult = null;
+  let customCouponType = 'amount';
+  let toastTimer = null;
+
+  window.isDirtyInput = () => {
+    const bulk = el('bulkInput');
+    const name = el('itemName');
+    const price = el('itemPrice');
+    return Boolean(bulk?.value.trim() || name?.value.trim() || price?.value.trim());
+  };
+
+  function saveState() {
+    try {
+      localStorage.setItem(stateStorageKey, JSON.stringify({
+        schemaVersion: SCHEMA_VERSION,
+        items: state.items,
+        coupons: state.coupons,
+        shipping: state.shipping
+      }));
+    } catch {}
+  }
+
+  function showToast(text) {
+    const node = el('toast');
+    if (!node) return;
+    node.textContent = text;
+    node.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      node.hidden = true;
+    }, 1850);
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function makePlanText(result) {
+    const t = tr();
+    if (!result || result.empty) return t.appTitle + ' — ' + t.emptyCartHint;
+    const lines = [
+      `${t.appTitle} (${RELEASE} · Beta)`,
+      `${t.resultPayable}: ${money(result.totalPayable)} | ${t.resultSaved}: ${money(result.totalSavedVsRaw)} | ${t.resultDiscount}: -${money(result.totalDiscount)} | ${t.resultShipping}: ${money(result.totalShipping)}`
+    ];
+    if (result.savedVsSingleOrder > 0) {
+      lines.push(fmt(t.vsSingleBetter, { diff: money(result.savedVsSingleOrder) }));
+    }
+    lines.push('');
+    result.orders.forEach((o, idx) => {
+      const title = fmt(t.orderLabel, { n: idx + 1 });
+      const cLabel = o.coupon ? formatCouponLabel(o.coupon) : t.noCouponUsed;
+      lines.push(`[${title}] ${cLabel}`);
+      for (const it of o.items) {
+        lines.push(`  - ${it.name || t.itemCountUnit} ${money(it.price)}`);
+      }
+      const shipTxt = o.shipping === 0 ? t.orderFreeShip : money(o.shipping);
+      lines.push(`  ${t.orderSubtotal} ${money(o.subtotal)} / ${t.orderDiscount} -${money(o.discount)} / ${t.orderShipping} ${shipTxt} => ${t.orderPayable} ${money(o.payable)}`);
+      for (const h of (o.hints || [])) {
+        if (h.kind === 'shipping') {
+          lines.push('  * ' + fmt(t.hintShipping, { gap: money(h.gap), gain: money(h.gain) }));
+        } else {
+          lines.push('  * ' + fmt(t.hintCoupon, { gap: money(h.gap), name: formatCouponLabel(h.coupon), gain: money(h.gain) }));
+        }
+      }
+      lines.push('');
+    });
+    return lines.join('\n').trim();
+  }
+
+  // Rendering helpers
+  function renderPresetChips() {
+    const host = el('presetChips');
+    host.replaceChildren();
+    for (const preset of PRESET_COUPONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn';
+      btn.textContent = '+ ' + formatCouponLabel({ ...preset, label: '' });
+      btn.onclick = () => addOrIncrementCoupon(preset);
+      host.append(btn);
+    }
+  }
+
+  function renderCouponPreview() {
+    const minSpend = Math.max(0, Math.round(Number(el('cMinSpend').value) || 0));
+    const value = Math.max(1, Math.round(Number(el('cValue').value) || 1));
+    const cap = Math.max(0, Math.round(Number(el('cCap').value) || 0));
+    el('cValueLabel').textContent = customCouponType === 'percent' ? tr().valuePercentLabel : tr().valueAmountLabel;
+    el('couponPreview').textContent = '→ ' + formatCouponLabel({
+      type: customCouponType,
+      minSpend,
+      value: customCouponType === 'percent' ? Math.min(90, value) : value,
+      cap,
+      label: ''
+    });
+  }
+
+  function renderItems() {
+    const t = tr();
+    const list = el('itemList');
+    list.replaceChildren();
+    const total = state.items.reduce((s, it) => s + it.price, 0);
+    el('cartSummary').textContent = fmt(t.cartSummary, { n: state.items.length, total: money(total) });
+    el('emptyCartHint').hidden = state.items.length > 0;
+    el('undoClear').hidden = !undoBackup;
+    el('clearItems').disabled = state.items.length === 0;
+
+    state.items.forEach((item, index) => {
+      const li = document.createElement('li');
+      li.className = 'item-chip';
+      const label = document.createElement('span');
+      label.className = 'item-text';
+      if (item.name) {
+        label.append(document.createTextNode(item.name + ' '));
+      }
+      const priceSpan = document.createElement('span');
+      priceSpan.className = 'item-price';
+      priceSpan.textContent = money(item.price);
+      label.append(priceSpan);
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'chip-remove';
+      rm.setAttribute('aria-label', `${t.remove} ${item.name || ''} ${money(item.price)}`.trim());
+      rm.textContent = '×';
+      rm.onclick = () => {
+        state.items.splice(index, 1);
+        undoBackup = null;
+        commit();
+      };
+      li.append(label, rm);
+      list.append(li);
+    });
+  }
+
+  function renderCoupons() {
+    const t = tr();
+    const list = el('couponList');
+    list.replaceChildren();
+    el('noCouponsHint').hidden = state.coupons.length > 0;
+
+    state.coupons.forEach((c, index) => {
+      const li = document.createElement('li');
+      li.className = 'coupon-row' + (c.enabled ? '' : ' disabled');
+
+      const toggle = document.createElement('input');
+      toggle.type = 'checkbox';
+      toggle.className = 'coupon-toggle';
+      toggle.checked = c.enabled !== false;
+      toggle.setAttribute('aria-label', t.toggleCoupon + ' ' + formatCouponLabel(c));
+      toggle.onchange = () => {
+        c.enabled = toggle.checked;
+        commit();
+      };
+
+      const desc = document.createElement('span');
+      desc.className = 'coupon-desc';
+      desc.textContent = formatCouponLabel(c);
+
+      const qtyBox = document.createElement('div');
+      qtyBox.className = 'qty-control';
+      const minus = document.createElement('button');
+      minus.type = 'button';
+      minus.className = 'qty-btn';
+      minus.textContent = '−';
+      minus.setAttribute('aria-label', '-1');
+      minus.disabled = c.qty <= 1;
+      minus.onclick = () => {
+        if (c.qty > 1) {
+          c.qty -= 1;
+          commit();
+        }
+      };
+      const qtyVal = document.createElement('span');
+      qtyVal.className = 'qty-val';
+      qtyVal.textContent = String(c.qty);
+      const plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'qty-btn';
+      plus.textContent = '+';
+      plus.setAttribute('aria-label', '+1');
+      plus.disabled = c.qty >= 10;
+      plus.onclick = () => {
+        if (c.qty < 10) {
+          c.qty += 1;
+          commit();
+        }
+      };
+      qtyBox.append(minus, qtyVal, plus);
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'chip-remove';
+      rm.setAttribute('aria-label', t.remove + ' ' + formatCouponLabel(c));
+      rm.textContent = '×';
+      rm.onclick = () => {
+        state.coupons.splice(index, 1);
+        commit();
+      };
+
+      li.append(toggle, desc, qtyBox, rm);
+      list.append(li);
+    });
+  }
+
+  function renderResults() {
+    const t = tr();
+    const res = Solver.optimizeCart(state.items, state.coupons, state.shipping);
+    lastResult = res;
+
+    el('totalPayable').textContent = money(res.totalPayable);
+    el('totalSaved').textContent = money(res.totalSavedVsRaw);
+    el('totalDiscount').textContent = res.totalDiscount > 0 ? '-' + money(res.totalDiscount) : '$0';
+    el('totalShipping').textContent = money(res.totalShipping);
+
+    const badge = el('solverBadge');
+    if (res.empty) {
+      badge.hidden = true;
+    } else {
+      badge.hidden = false;
+      badge.textContent = res.exact ? t.modeExact : t.modeHeuristic;
+      badge.className = 'badge' + (res.exact ? '' : ' heuristic');
+    }
+
+    const cmp = el('singleCompare');
+    if (res.empty) {
+      cmp.hidden = true;
+    } else if (res.savedVsSingleOrder > 0) {
+      cmp.hidden = false;
+      cmp.className = 'compare-pill';
+      cmp.textContent = fmt(t.vsSingleBetter, { diff: money(res.savedVsSingleOrder) });
+    } else {
+      cmp.hidden = false;
+      cmp.className = 'compare-pill neutral';
+      cmp.textContent = t.vsSingleSame;
+    }
+
+    el('copyPlan').disabled = res.empty;
+    el('sharePlan').disabled = res.empty;
+    el('downloadTxt').disabled = res.empty;
+
+    const list = el('orderList');
+    list.replaceChildren();
+    res.orders.forEach((order, idx) => {
+      const card = document.createElement('article');
+      card.className = 'order-card';
+
+      const head = document.createElement('div');
+      head.className = 'order-head';
+      const title = document.createElement('span');
+      title.className = 'order-title';
+      title.textContent = fmt(t.orderLabel, { n: idx + 1 });
+      const tag = document.createElement('span');
+      tag.className = 'order-coupon-tag' + (order.coupon ? '' : ' none');
+      tag.textContent = order.coupon ? formatCouponLabel(order.coupon) : t.noCouponUsed;
+      head.append(title, tag);
+
+      const ul = document.createElement('ul');
+      ul.className = 'order-items';
+      order.items.forEach((it, itemIdx) => {
+        const li = document.createElement('li');
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'name';
+        nameSpan.textContent = it.name || `#${itemIdx + 1}`;
+        const priceSpan = document.createElement('span');
+        priceSpan.className = 'num-text';
+        priceSpan.textContent = money(it.price);
+        li.append(nameSpan, priceSpan);
+        ul.append(li);
+      });
+
+      const meta = document.createElement('div');
+      meta.className = 'order-meta num-text';
+      const breakdown = document.createElement('span');
+      const shipStr = order.shipping === 0 ? t.orderFreeShip : money(order.shipping);
+      breakdown.textContent = `${t.orderSubtotal} ${money(order.subtotal)} · ${t.orderDiscount} -${money(order.discount)} · ${t.orderShipping} ${shipStr}`;
+      const paySpan = document.createElement('span');
+      paySpan.className = 'pay';
+      paySpan.textContent = `${t.orderPayable} ${money(order.payable)}`;
+      meta.append(breakdown, paySpan);
+
+      card.append(head, ul, meta);
+
+      if (order.hints && order.hints.length) {
+        const hintsDiv = document.createElement('div');
+        hintsDiv.className = 'order-hints';
+        for (const h of order.hints) {
+          const line = document.createElement('div');
+          line.className = 'hint-line';
+          if (h.kind === 'shipping') {
+            line.textContent = fmt(t.hintShipping, { gap: money(h.gap), gain: money(h.gain) });
+          } else {
+            line.textContent = fmt(t.hintCoupon, {
+              gap: money(h.gap),
+              name: formatCouponLabel(h.coupon),
+              gain: money(h.gain)
+            });
+          }
+          hintsDiv.append(line);
+        }
+        card.append(hintsDiv);
+      }
+
+      list.append(card);
+    });
+
+    const unusedSec = el('unusedSection');
+    const unusedList = el('unusedList');
+    unusedList.replaceChildren();
+    if (!res.empty && res.unusedCoupons.length) {
+      unusedSec.hidden = false;
+      for (const c of res.unusedCoupons) {
+        const chip = document.createElement('span');
+        chip.className = 'unused-tag';
+        chip.textContent = formatCouponLabel(c);
+        unusedList.append(chip);
+      }
+    } else {
+      unusedSec.hidden = true;
+    }
+  }
+
+  function commit() {
+    saveState();
+    renderItems();
+    renderCoupons();
+    renderResults();
+  }
+
+  function addOrIncrementCoupon(preset) {
+    const existing = state.coupons.find(c =>
+      c.type === preset.type &&
+      c.minSpend === preset.minSpend &&
+      c.value === preset.value &&
+      (c.cap || 0) === (preset.cap || 0)
+    );
+    if (existing) {
+      existing.enabled = true;
+      existing.qty = Math.min(10, existing.qty + 1);
+    } else {
+      state.coupons.push(Solver.sanitizeCoupon({
+        id: 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        label: '',
+        type: preset.type,
+        minSpend: preset.minSpend,
+        value: preset.value,
+        cap: preset.cap || 0,
+        qty: 1,
+        enabled: true
+      }, state.coupons.length + 1));
+    }
+    commit();
+  }
+
+  // Translation
+  el('version').textContent = RELEASE + ' · Beta';
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) languageSelect.add(new Option(text.name, code));
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = langChoice || 'auto';
+    for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+    el('bulkInput').setAttribute('placeholder', t.bulkPlaceholder);
+    el('itemName').setAttribute('placeholder', t.itemNamePlaceholder);
+    el('itemPrice').setAttribute('placeholder', t.itemPricePlaceholder);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (['helpIntro', 'helpAlgo', 'helpPrivacy'].includes(key)) {
+        setEmphasisText(node, t[key]);
+      } else if (t[key] !== undefined) {
+        node.textContent = t[key];
+      }
+    }
+    el('otherAppsLink').setAttribute('aria-label', t.otherApps);
+    renderPresetChips();
+    renderCouponPreview();
+    renderItems();
+    renderCoupons();
+    renderResults();
+  }
+
+  languageSelect.onchange = () => {
+    langChoice = matchLanguage(languageSelect.value);
+    try {
+      if (langChoice) localStorage.setItem(langStorageKey, langChoice);
+      else localStorage.removeItem(langStorageKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      try { history.replaceState(null, '', url); } catch {}
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!langChoice) translate(); });
+
+  // Event bindings
+  const dialog = el('helpDialog');
+  el('help').onclick = () => dialog.showModal();
+
+  el('reloadPage').onclick = () => {
+    try { location.replace(location.href.split('#')[0]); } catch { history.go(0); }
+  };
+  el('resetAllData').onclick = () => {
+    try { localStorage.removeItem(stateStorageKey); } catch {}
+    state = defaultState();
+    undoBackup = null;
+    el('errorBanner').hidden = true;
+    syncInputsFromState();
+    commit();
+  };
+
+  function syncInputsFromState() {
+    el('freeThreshold').value = String(state.shipping.freeThreshold);
+    el('shippingFee').value = String(state.shipping.fee);
+    el('shipAfterDiscount').checked = state.shipping.checkAfterDiscount !== false;
+  }
+
+  el('addBulk').onclick = () => {
+    const raw = el('bulkInput').value;
+    const parsed = Solver.parseBulkItems(raw, state.items.length + 1);
+    if (!parsed.length) {
+      showToast(tr().invalidPriceToast);
+      return;
+    }
+    const room = Solver.MAX_ITEMS - state.items.length;
+    const toAdd = parsed.slice(0, Math.max(0, room));
+    state.items.push(...toAdd);
+    el('bulkInput').value = '';
+    undoBackup = null;
+    commit();
+    showToast(fmt(tr().parsedToast, { n: toAdd.length }));
+  };
+
+  el('singleItemForm').onsubmit = event => {
+    event.preventDefault();
+    const item = Solver.sanitizeItem({
+      id: 'i_' + Date.now().toString(36) + '_' + (state.items.length + 1),
+      name: el('itemName').value,
+      price: el('itemPrice').value
+    }, state.items.length + 1);
+    if (!item) {
+      showToast(tr().invalidPriceToast);
+      el('itemPrice').focus();
+      return;
+    }
+    if (state.items.length < Solver.MAX_ITEMS) {
+      state.items.push(item);
+      el('itemName').value = '';
+      el('itemPrice').value = '';
+      undoBackup = null;
+      commit();
+    }
+  };
+
+  el('loadSample').onclick = () => {
+    const sample = Solver.double11Sample();
+    state = { schemaVersion: SCHEMA_VERSION, ...sample };
+    undoBackup = null;
+    syncInputsFromState();
+    commit();
+  };
+
+  el('clearItems').onclick = () => {
+    if (!state.items.length) return;
+    undoBackup = state.items.slice();
+    state.items = [];
+    commit();
+    showToast(tr().clearedToast);
+  };
+
+  el('undoClear').onclick = () => {
+    if (!undoBackup) return;
+    state.items = undoBackup.slice();
+    undoBackup = null;
+    commit();
+  };
+
+  // Shipping controls
+  const onShippingChange = () => {
+    state.shipping = Solver.sanitizeShipping({
+      fee: el('shippingFee').value,
+      freeThreshold: el('freeThreshold').value,
+      checkAfterDiscount: el('shipAfterDiscount').checked
+    });
+    saveState();
+    renderResults();
+  };
+  el('freeThreshold').oninput = onShippingChange;
+  el('shippingFee').oninput = onShippingChange;
+  el('shipAfterDiscount').onchange = onShippingChange;
+
+  // Custom coupon form
+  const setCouponType = type => {
+    customCouponType = type === 'percent' ? 'percent' : 'amount';
+    el('typeAmount').classList.toggle('active', customCouponType === 'amount');
+    el('typeAmount').setAttribute('aria-pressed', String(customCouponType === 'amount'));
+    el('typePercent').classList.toggle('active', customCouponType === 'percent');
+    el('typePercent').setAttribute('aria-pressed', String(customCouponType === 'percent'));
+    if (customCouponType === 'percent' && Number(el('cValue').value) > 90) el('cValue').value = '10';
+    renderCouponPreview();
+  };
+  el('typeAmount').onclick = () => setCouponType('amount');
+  el('typePercent').onclick = () => setCouponType('percent');
+  for (const id of ['cMinSpend', 'cValue', 'cCap', 'cQty']) {
+    el(id).oninput = renderCouponPreview;
+  }
+
+  el('couponForm').onsubmit = event => {
+    event.preventDefault();
+    const minSpend = Number(el('cMinSpend').value);
+    const val = Number(el('cValue').value);
+    const cap = Number(el('cCap').value || 0);
+    const qty = Number(el('cQty').value || 1);
+    if (!Number.isFinite(minSpend) || minSpend < 0 || !Number.isFinite(val) || val <= 0 ||
+        (customCouponType === 'percent' && val > 90)) {
+      showToast(tr().invalidCouponToast);
+      return;
+    }
+    state.coupons.push(Solver.sanitizeCoupon({
+      id: 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+      label: '',
+      type: customCouponType,
+      minSpend,
+      value: val,
+      cap: Math.max(0, cap),
+      qty,
+      enabled: true
+    }, state.coupons.length + 1));
+    commit();
+  };
+
+  // Output actions: copy, share, download .txt
+  el('copyPlan').onclick = async () => {
+    if (!lastResult || lastResult.empty) return;
+    const ok = await copyText(makePlanText(lastResult));
+    showToast(ok ? tr().copiedToast : makePlanText(lastResult).slice(0, 60));
+  };
+
+  el('sharePlan').onclick = async () => {
+    if (!lastResult || lastResult.empty) return;
+    const encoded = Solver.encodeState(state);
+    const base = location.href.split('#')[0];
+    const url = encoded ? base + '#state=' + encoded : base;
+    if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      try {
+        await navigator.share({ title: tr().appTitle, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(url);
+    showToast(ok ? tr().sharedToast : url.slice(0, 60));
+  };
+
+  el('downloadTxt').onclick = () => {
+    if (!lastResult || lastResult.empty) return;
+    const blob = new Blob([makePlanText(lastResult) + '\n'], { type: 'text/plain;charset=utf-8' });
+    const a = Object.assign(document.createElement('a'), {
+      download: 'cart-split-plan.txt',
+      href: URL.createObjectURL(blob)
+    });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  // Global keyboard shortcuts: ? opens help when not typing in an input.
+  document.addEventListener('keydown', event => {
+    const tag = document.activeElement?.tagName;
+    if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  });
+
+  // Initialize
+  syncInputsFromState();
+  translate();
+})();
+</script>
+</body>
+</html>

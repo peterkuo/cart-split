@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="拆單算券機 — 網購大檔多張滿額折價券與免運門檻最佳拆單組合計算器，純前端離線零上傳。Cart Split optimizer for coupon thresholds and free shipping.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="拆單算券機 · Cart Split">
+  <meta property="og:description" content="多張滿額折價券與免運門檻的最佳拆單組合計算器。3 步完成，純本機運算零上傳。">
+  <title>拆單算券機</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./solver.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">拆單算券機</strong>
+        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="語言"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <p data-text="errorRecovery">發生未預期的錯誤，可重新載入或重設本機暫存資料。</p>
+      <div class="error-actions">
+        <button id="reloadPage" type="button" data-text="reloadBtn">重新載入</button>
+        <button id="resetAllData" type="button" data-text="resetDataBtn">重設資料</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="input-column">
+        <!-- Step 1: Cart Items -->
+        <section class="card" aria-labelledby="step1Heading">
+          <div class="card-head">
+            <h2 id="step1Heading" data-text="step1Title">1. 購物車商品</h2>
+            <div class="head-tools">
+              <button id="loadSample" type="button" class="btn-soft">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                <span data-text="sampleBtn">雙 11 範例</span>
+              </button>
+              <button id="clearItems" type="button" class="btn-ghost" data-text="clear">清空</button>
+            </div>
+          </div>
+
+          <div class="bulk-box">
+            <textarea id="bulkInput" rows="2" inputmode="text" placeholder="一次貼上金額，或每行「品名 金額」（空白／換行／逗號皆可）" aria-label="快速貼上商品金額"></textarea>
+            <button id="addBulk" type="button" class="btn-accent">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span data-text="bulkAdd">加入清單</span>
+            </button>
+          </div>
+
+          <form id="singleItemForm" class="inline-row">
+            <input id="itemName" type="text" maxlength="32" placeholder="品名（選填）" aria-label="品名">
+            <input id="itemPrice" type="number" min="1" max="10000000" step="1" inputmode="numeric" placeholder="金額" aria-label="金額">
+            <button type="submit" class="btn-soft" data-text="addOne">新增</button>
+          </form>
+
+          <div class="summary-strip">
+            <span id="cartSummary" class="num-text"></span>
+            <button id="undoClear" type="button" class="btn-ghost" data-text="undo" hidden>復原</button>
+          </div>
+
+          <ul id="itemList" class="item-list" aria-live="polite"></ul>
+          <p id="emptyCartHint" class="empty-note" data-text="emptyCartHint">尚未加入商品，可貼上金額或點「雙 11 範例」一鍵試算。</p>
+        </section>
+
+        <!-- Step 2: Coupons & Shipping -->
+        <section class="card" aria-labelledby="step2Heading">
+          <div class="card-head">
+            <h2 id="step2Heading" data-text="step2Title">2. 折價券與免運</h2>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-label" data-text="shippingTitle">免運門檻與單筆運費</div>
+            <div class="shipping-row">
+              <label class="field">
+                <span data-text="freeThresholdLabel">滿額免運</span>
+                <input id="freeThreshold" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="499">
+              </label>
+              <label class="field">
+                <span data-text="shippingFeeLabel">單筆運費</span>
+                <input id="shippingFee" type="number" min="0" max="10000" step="1" inputmode="numeric" value="60">
+              </label>
+            </div>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-label" data-text="presetTitle">常用快捷券</div>
+            <div id="presetChips" class="chip-grid"></div>
+          </div>
+
+          <details id="customCouponPanel" class="custom-panel">
+            <summary data-text="customCoupon">自訂折價券</summary>
+            <form id="couponForm" class="coupon-form">
+              <div class="seg-row" role="radiogroup">
+                <button id="typeAmount" type="button" class="seg-btn active" aria-pressed="true" data-text="couponTypeAmount">滿額折元</button>
+                <button id="typePercent" type="button" class="seg-btn" aria-pressed="false" data-text="couponTypePercent">滿額打折</button>
+              </div>
+              <div class="coupon-inputs">
+                <label class="field">
+                  <span data-text="minSpendLabel">滿</span>
+                  <input id="cMinSpend" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="1000">
+                </label>
+                <label class="field">
+                  <span id="cValueLabel" data-text="valueAmountLabel">折（元）</span>
+                  <input id="cValue" type="number" min="1" max="10000000" step="1" inputmode="numeric" value="120">
+                </label>
+                <label class="field">
+                  <span data-text="capLabel">折抵上限（選填）</span>
+                  <input id="cCap" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="0">
+                </label>
+                <label class="field">
+                  <span data-text="qtyLabel">張數</span>
+                  <input id="cQty" type="number" min="1" max="10" step="1" inputmode="numeric" value="1">
+                </label>
+              </div>
+              <div class="form-foot">
+                <span id="couponPreview" class="preview-note num-text"></span>
+                <button id="addCoupon" type="submit" class="btn-accent" data-text="addCoupon">加入折價券</button>
+              </div>
+            </form>
+          </details>
+
+          <div class="sub-block">
+            <div class="sub-label" data-text="activeCouponsTitle">現有折價券</div>
+            <ul id="couponList" class="coupon-list"></ul>
+            <p id="noCouponsHint" class="empty-note" data-text="noCoupons" hidden>尚未選券，目前僅依免運門檻計算。</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Step 3: Optimization Results -->
+      <section class="card result-column" aria-labelledby="step3Heading">
+        <div class="card-head">
+          <h2 id="step3Heading" data-text="step3Title">3. 最省拆單方案</h2>
+          <span id="solverBadge" class="badge" hidden></span>
+        </div>
+
+        <div id="resultSummary" class="kpi-panel">
+          <div class="kpi-main">
+            <span class="kpi-label" data-text="resultPayable">總實付</span>
+            <output id="totalPayable" class="kpi-value num-text" dir="ltr">$0</output>
+          </div>
+          <div class="kpi-sub">
+            <div><span data-text="resultSaved">總共省下</span> <strong id="totalSaved" class="num-text accent-text" dir="ltr">$0</strong></div>
+            <div><span data-text="resultDiscount">折價券折抵</span> <span id="totalDiscount" class="num-text" dir="ltr">-$0</span></div>
+            <div><span data-text="resultShipping">總運費</span> <span id="totalShipping" class="num-text" dir="ltr">$0</span></div>
+          </div>
+          <div id="singleCompare" class="compare-pill" hidden></div>
+        </div>
+
+        <div class="action-bar">
+          <button id="copyPlan" type="button" class="btn-accent">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span data-text="copyPlan">複製方案</span>
+          </button>
+          <button id="sharePlan" type="button" class="btn-soft">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span data-text="sharePlan">分享試算</span>
+          </button>
+          <button id="downloadTxt" type="button" class="btn-soft">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-text="downloadTxt">下載清單</span>
+          </button>
+        </div>
+
+        <div id="orderList" class="order-list" aria-live="polite"></div>
+
+        <div id="unusedSection" class="unused-block" hidden>
+          <div class="sub-label" data-text="unusedTitle">未用折價券</div>
+          <div id="unusedList" class="unused-tags"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" class="icon-btn" aria-label="關閉">×</button>
+    </form>
+
+    <section class="help-section">
+      <p id="helpIntroText" data-text="helpIntro"></p>
+      <p id="helpAlgoText" data-text="helpAlgo"></p>
+      <p id="helpPrivacyText" data-text="helpPrivacy"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="helpPrefs">計算偏好設定</h3>
+      <label class="check-row">
+        <input id="shipAfterDiscount" type="checkbox" checked>
+        <span data-text="shipAfterLabel">以折抵後金額判定免運（保守估算）</span>
+      </label>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>檢查更新並安裝</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="cart-split.html">
+      <span data-text="download">下載離線版 HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">歷史版本</summary>
+      <div class="current-version"><span data-text="pastCurrent">目前版本</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>顯示全部版本</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="otherAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">查看 TaiOne 的其他應用程式 ↗</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>

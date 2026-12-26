@@ -12,7 +12,7 @@
 - 不適用項目：無實物模仿參考（R022 不適用）、無 Siri 捷徑（R035/R038 不適用）、無音訊防休眠（R020 不適用）。
 
 ## 檔案分工、資料保存、版本與快取機制
-- 核心檔案：`index.html`、`style.css`、`solver.js`（純演算與解析，零 DOM）、`app.js`、`locales.js`、`version.js`（`v001`）、`versions.js`、`site.js`、`download.js`、`sw.js`、`manifest.webmanifest`、`offline.html`。
+- 核心檔案：`index.html`、`style.css`、`solver.js`（純演算與解析，零 DOM）、`app.js`、`locales.js`、`version.js`（`v002`）、`versions.js`、`site.js`、`download.js`、`sw.js`、`manifest.webmanifest`、`offline.html`。
 - 資料保存：`localStorage` 鍵 `cart-split.language`、`cart-split.state`（含 `schemaVersion: 1`，損毀自動降級，外包 `try/catch`）。
 - 快取隔離：`sw.js` 區分 `browser` 與 `manual`（獨立安裝版僅於「？」手動按檢查更新並安裝）。
 - 歷史版本：`history/index.json`（首版空陣列 `[]`），`tools/blocked-versions.json`（`[]`）。
@@ -22,6 +22,10 @@
 - 圖示由 `tools/icons.mjs` 原創繪製；內嵌 SVG 皆為原創線條圖示；MIT 授權詳見 `LICENSE` 與 `docs/RIGHTS.md`。
 
 ## 本次更新的通用偏好與範本同步狀態
+- 2026-12-26（`v002 · Beta`）：依 `docs/REVIEW.md` 完成 Top 3 高槓桿升級與關鍵 Bug 修繕（並對齊 R098 Top Layer Toast、R099 破壞性操作 Undo、R100 手機首屏與 44px 熱區）：
+  - **關鍵 Bug 與演算修正（`solver.js`）**：修正「滿額免運 = 0」為 0 元免運並加註提示；修正折抵後百分比折扣的免運湊單差額計算（含上限與無條件捨去精確求解）及升級券淨省額計入運費變化；補強 `parseBulkItems()` 支援單行多組「品名 金額」與 `*N`/`xN`/`×N` 數量展開。
+  - **手機首屏與防誤觸（`index.html`、`style.css`、`app.js`）**：行動視圖（`<=860px`）新增置底浮動結果條 `#mobileResultBar`（即時顯示實付／省下與一鍵捲至方案）；「雙 11 範例」與「清空」皆先備份完整狀態並提供 Top Layer Toast 內嵌「復原」按鈕。
+  - **極簡收斂與手感升級**：Step 1 收斂為「單筆新增／批次貼上」切換列（預設數字鍵盤單筆輸入、`Ctrl/⌘+Enter` 送出批次、支援點擊商品膠囊金額就地編輯）；Step 2 精簡為 3 顆常用快捷券、滿額折元隱藏折抵上限、繁中／簡中打折改以「折數（如 9 或 85）」直覺輸入；全頁僅留「複製方案」為唯一 `.btn-accent` 主按鈕；所有按鈕與刪除／張數熱區拉齊至 `>=44×44px`；補齊 18 語系翻譯並重建 `offline.html`。
 - 2026-12-25：依 `webapp-kit`（`AGENTS.md`、`docs/TASTE.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md`）全新建立，已填妥 `tools/directory-names.json` 18 語系名稱。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
@@ -44,9 +48,12 @@ node tools/preview.mjs
 - Google Search Console：尚未設定（待逐案確認）。
 
 ## 已測項目與結果、實機待測項目
-- 自動化測試與無頭瀏覽器驗收：待本次背景測試完成後回填。
+- 自動化測試與無頭瀏覽器驗收（`v002`）：
+  - `node --test tools/verify.mjs`：21/21 PASS（含 0 元免運、多組與數量批次解析、百分比免運差額精確測試、18 語系完整性與 `offline.html` 一致性）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs cart-split`：PASS（0 error, 0 warn）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs cart-split`：PASS（5/5 gates）。
 - 實機待測：iOS Safari / iPadOS / Android Chrome 主畫面安裝、斷網開啟、長按選字與螢幕鍵盤避讓。
 
 ## 已知限制與下一步
 - 超過 14 件商品或 10 張券槽自動切換確定性多起點啟發式演算法（快速近似解）。
-- 尚未打磨全平台實機細節，維持 `v001 · Beta` 標記；未來轉正時移除 Beta 標記並升版為 `v002`。
+- 尚未打磨全平台實機細節，維持 `v002 · Beta` 標記；未來轉正時移除 Beta 標記。

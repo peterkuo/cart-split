@@ -29,7 +29,7 @@
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">拆單算券機</strong>
-        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><span id="version">v002 · Beta</span> <span class="author-tag">by TaiOne</span></span>
       </div>
       <div class="header-actions">
         <select id="language" aria-label="語言"></select>
@@ -60,12 +60,9 @@
             </div>
           </div>
 
-          <div class="bulk-box">
-            <textarea id="bulkInput" rows="2" inputmode="text" placeholder="一次貼上金額，或每行「品名 金額」（空白／換行／逗號皆可）" aria-label="快速貼上商品金額"></textarea>
-            <button id="addBulk" type="button" class="btn-accent">
-              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <span data-text="bulkAdd">加入清單</span>
-            </button>
+          <div class="input-mode-row" role="tablist">
+            <button id="modeSingleBtn" type="button" class="mode-btn active" aria-pressed="true" data-text="inputModeSingle">單筆新增</button>
+            <button id="modeBulkBtn" type="button" class="mode-btn" aria-pressed="false" data-text="inputModeBulk">批次貼上</button>
           </div>
 
           <form id="singleItemForm" class="inline-row">
@@ -73,6 +70,14 @@
             <input id="itemPrice" type="number" min="1" max="10000000" step="1" inputmode="numeric" placeholder="金額" aria-label="金額">
             <button type="submit" class="btn-soft" data-text="addOne">新增</button>
           </form>
+
+          <div id="bulkBox" class="bulk-box" hidden>
+            <textarea id="bulkInput" rows="2" inputmode="text" placeholder="一次貼上金額，或每行「品名 金額」（空白／換行／逗號皆可）" aria-label="快速貼上商品金額"></textarea>
+            <button id="addBulk" type="button" class="btn-soft">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span data-text="bulkAdd">加入清單</span>
+            </button>
+          </div>
 
           <div class="summary-strip">
             <span id="cartSummary" class="num-text"></span>
@@ -95,6 +100,7 @@
               <label class="field">
                 <span data-text="freeThresholdLabel">滿額免運</span>
                 <input id="freeThreshold" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="499">
+                <small class="field-hint" data-text="freeThresholdZeroHint">設為 0 即免運</small>
               </label>
               <label class="field">
                 <span data-text="shippingFeeLabel">單筆運費</span>
@@ -124,7 +130,7 @@
                   <span id="cValueLabel" data-text="valueAmountLabel">折（元）</span>
                   <input id="cValue" type="number" min="1" max="10000000" step="1" inputmode="numeric" value="120">
                 </label>
-                <label class="field">
+                <label id="cCapField" class="field" hidden>
                   <span data-text="capLabel">折抵上限（選填）</span>
                   <input id="cCap" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="0">
                 </label>
@@ -135,7 +141,7 @@
               </div>
               <div class="form-foot">
                 <span id="couponPreview" class="preview-note num-text"></span>
-                <button id="addCoupon" type="submit" class="btn-accent" data-text="addCoupon">加入折價券</button>
+                <button id="addCoupon" type="submit" class="btn-soft" data-text="addCoupon">加入折價券</button>
               </div>
             </form>
           </details>
@@ -146,6 +152,11 @@
             <p id="noCouponsHint" class="empty-note" data-text="noCoupons" hidden>尚未選券，目前僅依免運門檻計算。</p>
           </div>
         </section>
+
+        <div id="mobileResultBar" class="mobile-result-bar" hidden>
+          <span id="mobileResultSummary" class="num-text"></span>
+          <button id="jumpToResult" type="button" class="btn-accent mobile-jump-btn" data-text="viewPlanBtn">看方案 ↓</button>
+        </div>
       </div>
 
       <!-- Step 3: Optimization Results -->
@@ -193,7 +204,10 @@
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>復原</button>
+  </div>
 
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">

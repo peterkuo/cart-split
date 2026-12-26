@@ -259,6 +259,34 @@ textarea {
   line-height: 1.45;
 }
 
+.input-mode-row {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.mode-btn {
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border-radius: 9px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.mode-btn.active {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .bulk-box {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -299,35 +327,47 @@ textarea {
 .item-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   border: 1px solid var(--line);
   background: var(--bg);
   border-radius: 999px;
-  padding: 2px 3px 2px 10px;
+  padding: 0 2px 0 12px;
   max-width: 100%;
   font-size: 0.88rem;
 }
 
 .item-chip .item-text {
   overflow-wrap: anywhere;
+  cursor: pointer;
+  padding-block: 6px;
 }
 
 .item-chip .item-price {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  border-bottom: 1px dashed var(--line);
+}
+
+.item-chip .item-price-input {
+  width: 5.2rem;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
 }
 
 .chip-remove {
-  min-width: 34px;
-  min-height: 34px;
-  width: 34px;
-  height: 34px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  width: var(--tap-min);
+  height: var(--tap-min);
   padding: 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   line-height: 1;
 }
 
@@ -375,6 +415,12 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
 .chip-grid {
   display: flex;
   flex-wrap: wrap;
@@ -382,7 +428,7 @@ textarea {
 }
 
 .preset-btn {
-  min-height: 40px;
+  min-height: var(--tap-min);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 0.88rem;
@@ -428,7 +474,7 @@ textarea {
 }
 
 .seg-btn {
-  min-height: 40px;
+  min-height: var(--tap-min);
   background: var(--surface);
   border-color: var(--line);
   font-size: 0.9rem;
@@ -512,8 +558,8 @@ textarea {
 }
 
 .qty-btn {
-  min-width: 34px;
-  min-height: 36px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -734,22 +780,49 @@ textarea {
   background: var(--bg);
 }
 
-/* Fixed non-shifting toast */
+/* Mobile sticky summary bar (hidden on desktop where Step 3 is sticky) */
+.mobile-result-bar {
+  display: none;
+}
+
+/* Fixed Top-Layer non-shifting toast (R098) */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: 50%;
   bottom: max(18px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   background: var(--ink);
   color: var(--surface);
-  padding: 9px 16px;
+  padding: 8px 16px;
   border-radius: 999px;
   font-size: 0.9rem;
-  max-width: min(92vw, 28rem);
+  max-width: min(92vw, 30rem);
   text-align: center;
-  z-index: 50;
-  pointer-events: none;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   box-shadow: 0 6px 20px rgba(38, 48, 42, 0.22);
+}
+
+.toast-undo {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toast-undo:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 /* Help dialog */
@@ -891,6 +964,29 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .result-column {
     position: static;
   }
+  .mobile-result-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 30;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 8px 10px 8px 14px;
+    box-shadow: 0 8px 24px rgba(38, 48, 42, 0.16);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .mobile-jump-btn {
+    min-height: var(--tap-min);
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
 }
 
 @media (max-width: 520px) {
@@ -918,7 +1014,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">拆單算券機</strong>
-        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><span id="version">v002 · Beta</span> <span class="author-tag">by TaiOne</span></span>
       </div>
       <div class="header-actions">
         <select id="language" aria-label="語言"></select>
@@ -949,12 +1045,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             </div>
           </div>
 
-          <div class="bulk-box">
-            <textarea id="bulkInput" rows="2" inputmode="text" placeholder="一次貼上金額，或每行「品名 金額」（空白／換行／逗號皆可）" aria-label="快速貼上商品金額"></textarea>
-            <button id="addBulk" type="button" class="btn-accent">
-              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <span data-text="bulkAdd">加入清單</span>
-            </button>
+          <div class="input-mode-row" role="tablist">
+            <button id="modeSingleBtn" type="button" class="mode-btn active" aria-pressed="true" data-text="inputModeSingle">單筆新增</button>
+            <button id="modeBulkBtn" type="button" class="mode-btn" aria-pressed="false" data-text="inputModeBulk">批次貼上</button>
           </div>
 
           <form id="singleItemForm" class="inline-row">
@@ -962,6 +1055,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             <input id="itemPrice" type="number" min="1" max="10000000" step="1" inputmode="numeric" placeholder="金額" aria-label="金額">
             <button type="submit" class="btn-soft" data-text="addOne">新增</button>
           </form>
+
+          <div id="bulkBox" class="bulk-box" hidden>
+            <textarea id="bulkInput" rows="2" inputmode="text" placeholder="一次貼上金額，或每行「品名 金額」（空白／換行／逗號皆可）" aria-label="快速貼上商品金額"></textarea>
+            <button id="addBulk" type="button" class="btn-soft">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span data-text="bulkAdd">加入清單</span>
+            </button>
+          </div>
 
           <div class="summary-strip">
             <span id="cartSummary" class="num-text"></span>
@@ -984,6 +1085,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
               <label class="field">
                 <span data-text="freeThresholdLabel">滿額免運</span>
                 <input id="freeThreshold" type="number" min="0" max="10000000" step="1" inputmode="numeric" value="499">
+                <small class="field-hint" data-text="freeThresholdZeroHint">設為 0 即免運</small>
               </label>
               <label class="field">
                 <span data-text="shippingFeeLabel">單筆運費</span>
@@ -1013,7 +1115,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
                   <span id="cValueLabel" data-text="valueAmountLabel">折（元）</span>
                   <input id="cValue" type="number" min="1" max="10000000" step="1" inputmode="numeric" value="120">
                 </label>
-                <label class="field">
+                <label id="cCapField" class="field" hidden>
                   <span data-text="capLabel">折抵上限（選填）</span>
                   <input id="cCap" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="0">
                 </label>
@@ -1024,7 +1126,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
               </div>
               <div class="form-foot">
                 <span id="couponPreview" class="preview-note num-text"></span>
-                <button id="addCoupon" type="submit" class="btn-accent" data-text="addCoupon">加入折價券</button>
+                <button id="addCoupon" type="submit" class="btn-soft" data-text="addCoupon">加入折價券</button>
               </div>
             </form>
           </details>
@@ -1035,6 +1137,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             <p id="noCouponsHint" class="empty-note" data-text="noCoupons" hidden>尚未選券，目前僅依免運門檻計算。</p>
           </div>
         </section>
+
+        <div id="mobileResultBar" class="mobile-result-bar" hidden>
+          <span id="mobileResultSummary" class="num-text"></span>
+          <button id="jumpToResult" type="button" class="btn-accent mobile-jump-btn" data-text="viewPlanBtn">看方案 ↓</button>
+        </div>
       </div>
 
       <!-- Step 3: Optimization Results -->
@@ -1082,7 +1189,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>復原</button>
+  </div>
 
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -1135,7 +1245,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1239,7 +1349,16 @@ const messages = {
     "reloadBtn": "Reload",
     "resetDataBtn": "Reset data",
     "toggleCoupon": "Toggle coupon",
-    "itemCountUnit": "items"
+    "itemCountUnit": "items",
+    "inputModeSingle": "Single item",
+    "inputModeBulk": "Batch paste",
+    "freeThresholdZeroHint": "0 = free shipping",
+    "sampleLoadedToast": "Double 11 demo loaded. Tap Undo to restore.",
+    "viewPlanBtn": "View plan ↓",
+    "mobileBarSummary": "Pay {pay} · Save {saved}",
+    "maxItemsToast": "Up to 80 items supported",
+    "maxQtyToast": "Max 10 per coupon",
+    "editPriceHint": "Tap price to edit"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1295,7 +1414,7 @@ const messages = {
     "couponTypePercent": "滿額打折",
     "minSpendLabel": "滿",
     "valueAmountLabel": "折（元）",
-    "valuePercentLabel": "折扣 %（10=9折）",
+    "valuePercentLabel": "折數（如 9 或 85）",
     "capLabel": "折抵上限（選填）",
     "qtyLabel": "張數",
     "addCoupon": "加入折價券",
@@ -1332,14 +1451,23 @@ const messages = {
     "invalidCouponToast": "請輸入有效的門檻與折扣",
     "parsedToast": "已加入 {n} 件商品",
     "helpIntro": "只要 **3 步**：貼上商品金額、勾選現有折價券與免運門檻，瀏覽器立刻算出最省的拆單組合。資料只留在本機，零上傳。",
-    "helpAlgo": "**14 件以內**採精確動態規劃保證最省解；**超過 14 件**自動切換高效啟發式演算法不卡頓。百分比折扣無條件捨去至整數元，保守估算。",
+    "helpAlgo": "**14 件以內**採精確動態規劃保證最省解；**超過 14 件**自動切換高效啟發式演算法不卡頓。預設所有券皆適用於購物車任意商品、每單限用 1 張券；百分比折扣無條件捨去至整數元。",
     "helpPrefs": "計算偏好設定",
     "helpPrivacy": "分享試算連結僅將資料寫入網址 `#` 片段，**不會傳送到任何伺服器**，離線單檔亦可完整試算。",
     "errorRecovery": "發生未預期的錯誤，可重新載入或重設本機暫存資料。",
     "reloadBtn": "重新載入",
     "resetDataBtn": "重設資料",
     "toggleCoupon": "啟用或停用此券",
-    "itemCountUnit": "件"
+    "itemCountUnit": "件",
+    "inputModeSingle": "單筆新增",
+    "inputModeBulk": "批次貼上",
+    "freeThresholdZeroHint": "設為 0 即免運",
+    "sampleLoadedToast": "已載入雙 11 範例，點「復原」可還原",
+    "viewPlanBtn": "看方案 ↓",
+    "mobileBarSummary": "實付 {pay} · 省 {saved}",
+    "maxItemsToast": "最多支援 80 件商品",
+    "maxQtyToast": "同款折價券最多 10 張",
+    "editPriceHint": "點擊金額可修改"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1395,7 +1523,7 @@ const messages = {
     "couponTypePercent": "满折",
     "minSpendLabel": "满",
     "valueAmountLabel": "减",
-    "valuePercentLabel": "折扣%（10=9折）",
+    "valuePercentLabel": "折数（如 9 或 85）",
     "capLabel": "封顶（选填）",
     "qtyLabel": "张数",
     "addCoupon": "添加优惠券",
@@ -1432,14 +1560,23 @@ const messages = {
     "invalidCouponToast": "请输入有效的门槛与折扣",
     "parsedToast": "已添加 {n} 件商品",
     "helpIntro": "只需 3 步：粘贴商品金额、选择优惠券与包邮门槛，即可在本地算出最省拆单方案。",
-    "helpAlgo": "14 件以内采用精确动态规划保证最优解；超过 14 件自动启用高效启发式算法。折扣金额向下取整。",
+    "helpAlgo": "**14 件以内**采用精确动态规划保证最省解；**超过 14 件**自动切换高效启发式算法不卡顿。默认所有券适用于购物车任意商品、每单限用 1 张券；百分比折扣向下取整。",
     "helpPrefs": "计算偏好设置",
     "helpPrivacy": "分享链接仅保存在网址 # 片段中，不会上传到任何服务器。",
     "errorRecovery": "发生意外错误，可重新加载或重置本地数据。",
     "reloadBtn": "重新加载",
     "resetDataBtn": "重置数据",
     "toggleCoupon": "启用或停用此券",
-    "itemCountUnit": "件"
+    "itemCountUnit": "件",
+    "inputModeSingle": "单笔添加",
+    "inputModeBulk": "批量粘贴",
+    "freeThresholdZeroHint": "设为 0 即包邮",
+    "sampleLoadedToast": "已载入双 11 示例，点“撤销”可还原",
+    "viewPlanBtn": "看方案 ↓",
+    "mobileBarSummary": "实付 {pay} · 省 {saved}",
+    "maxItemsToast": "最多支持 80 件商品",
+    "maxQtyToast": "同款优惠券最多 10 张",
+    "editPriceHint": "点击金额可修改"
   },
   "ja": {
     "name": "日本語",
@@ -1539,7 +1676,16 @@ const messages = {
     "reloadBtn": "再読み込み",
     "resetDataBtn": "リセット",
     "toggleCoupon": "有効/無効切替",
-    "itemCountUnit": "点"
+    "itemCountUnit": "点",
+    "inputModeSingle": "1件ずつ追加",
+    "inputModeBulk": "まとめて貼付",
+    "freeThresholdZeroHint": "0 = 送料無料",
+    "sampleLoadedToast": "サンプルを読み込みました。元に戻せます",
+    "viewPlanBtn": "結果を見る ↓",
+    "mobileBarSummary": "支払 {pay}・お得 {saved}",
+    "maxItemsToast": "商品は最大80件までです",
+    "maxQtyToast": "同じクーポンは最大10枚まで",
+    "editPriceHint": "価格をタップして編集"
   },
   "ko": {
     "name": "한국어",
@@ -1639,7 +1785,16 @@ const messages = {
     "reloadBtn": "새로고침",
     "resetDataBtn": "초기화",
     "toggleCoupon": "쿠폰 사용 전환",
-    "itemCountUnit": "개"
+    "itemCountUnit": "개",
+    "inputModeSingle": "개별 추가",
+    "inputModeBulk": "일괄 붙여넣기",
+    "freeThresholdZeroHint": "0 = 무료배송",
+    "sampleLoadedToast": "예시를 불러왔습니다. 되돌릴 수 있습니다",
+    "viewPlanBtn": "결과 보기 ↓",
+    "mobileBarSummary": "결제 {pay} · 절약 {saved}",
+    "maxItemsToast": "최대 80개 상품까지 지원",
+    "maxQtyToast": "동일 쿠폰은 최대 10장",
+    "editPriceHint": "가격을 눌러 수정"
   },
   "es": {
     "name": "Español",
@@ -1739,7 +1894,16 @@ const messages = {
     "reloadBtn": "Recargar",
     "resetDataBtn": "Reiniciar",
     "toggleCoupon": "Activar/desactivar cupón",
-    "itemCountUnit": "uds"
+    "itemCountUnit": "uds",
+    "inputModeSingle": "Uno a uno",
+    "inputModeBulk": "Pegar lote",
+    "freeThresholdZeroHint": "0 = envío gratis",
+    "sampleLoadedToast": "Ejemplo cargado. Pulsa Deshacer para restaurar.",
+    "viewPlanBtn": "Ver plan ↓",
+    "mobileBarSummary": "Pagar {pay} · Ahorro {saved}",
+    "maxItemsToast": "Máximo 80 artículos",
+    "maxQtyToast": "Máximo 10 por cupón",
+    "editPriceHint": "Toca el precio para editar"
   },
   "pt": {
     "name": "Português",
@@ -1839,7 +2003,16 @@ const messages = {
     "reloadBtn": "Recarregar",
     "resetDataBtn": "Redefinir",
     "toggleCoupon": "Ativar/desativar",
-    "itemCountUnit": "itens"
+    "itemCountUnit": "itens",
+    "inputModeSingle": "Item único",
+    "inputModeBulk": "Colar lote",
+    "freeThresholdZeroHint": "0 = frete grátis",
+    "sampleLoadedToast": "Exemplo carregado. Toque em Desfazer para restaurar.",
+    "viewPlanBtn": "Ver plano ↓",
+    "mobileBarSummary": "Pagar {pay} · Econ. {saved}",
+    "maxItemsToast": "Máximo de 80 itens",
+    "maxQtyToast": "Máximo de 10 por cupom",
+    "editPriceHint": "Toque no preço para editar"
   },
   "fr": {
     "name": "Français",
@@ -1939,7 +2112,16 @@ const messages = {
     "reloadBtn": "Recharger",
     "resetDataBtn": "Réinitialiser",
     "toggleCoupon": "Activer/désactiver",
-    "itemCountUnit": "art."
+    "itemCountUnit": "art.",
+    "inputModeSingle": "Un article",
+    "inputModeBulk": "Coller lot",
+    "freeThresholdZeroHint": "0 = livraison gratuite",
+    "sampleLoadedToast": "Exemple chargé. Touchez Annuler pour restaurer.",
+    "viewPlanBtn": "Voir plan ↓",
+    "mobileBarSummary": "Total {pay} · Écon. {saved}",
+    "maxItemsToast": "80 articles maximum",
+    "maxQtyToast": "10 max par coupon",
+    "editPriceHint": "Touchez le prix pour modifier"
   },
   "de": {
     "name": "Deutsch",
@@ -2039,7 +2221,16 @@ const messages = {
     "reloadBtn": "Neu laden",
     "resetDataBtn": "Zurücksetzen",
     "toggleCoupon": "Gutschein umschalten",
-    "itemCountUnit": "Stk."
+    "itemCountUnit": "Stk.",
+    "inputModeSingle": "Einzeln",
+    "inputModeBulk": "Mehrere einfügen",
+    "freeThresholdZeroHint": "0 = versandfrei",
+    "sampleLoadedToast": "Beispiel geladen. Rückgängig zum Wiederherstellen.",
+    "viewPlanBtn": "Plan ansehen ↓",
+    "mobileBarSummary": "Summe {pay} · Gespart {saved}",
+    "maxItemsToast": "Maximal 80 Artikel",
+    "maxQtyToast": "Maximal 10 pro Gutschein",
+    "editPriceHint": "Preis zum Bearbeiten tippen"
   },
   "it": {
     "name": "Italiano",
@@ -2139,7 +2330,16 @@ const messages = {
     "reloadBtn": "Ricarica",
     "resetDataBtn": "Reimposta",
     "toggleCoupon": "Attiva/disattiva",
-    "itemCountUnit": "pz"
+    "itemCountUnit": "pz",
+    "inputModeSingle": "Singolo",
+    "inputModeBulk": "Incolla blocco",
+    "freeThresholdZeroHint": "0 = spedizione gratis",
+    "sampleLoadedToast": "Esempio caricato. Tocca Annulla per ripristinare.",
+    "viewPlanBtn": "Vedi piano ↓",
+    "mobileBarSummary": "Totale {pay} · Risp. {saved}",
+    "maxItemsToast": "Massimo 80 articoli",
+    "maxQtyToast": "Massimo 10 per coupon",
+    "editPriceHint": "Tocca il prezzo per modificare"
   },
   "ru": {
     "name": "Русский",
@@ -2239,7 +2439,16 @@ const messages = {
     "reloadBtn": "Перезагрузить",
     "resetDataBtn": "Сбросить",
     "toggleCoupon": "Вкл/выкл купон",
-    "itemCountUnit": "шт."
+    "itemCountUnit": "шт.",
+    "inputModeSingle": "По одному",
+    "inputModeBulk": "Списком",
+    "freeThresholdZeroHint": "0 = бесплатно",
+    "sampleLoadedToast": "Пример загружен. Нажмите Отменить для возврата.",
+    "viewPlanBtn": "К плану ↓",
+    "mobileBarSummary": "Итого {pay} · Выгода {saved}",
+    "maxItemsToast": "Максимум 80 товаров",
+    "maxQtyToast": "Максимум 10 на купон",
+    "editPriceHint": "Нажмите на цену для правки"
   },
   "tr": {
     "name": "Türkçe",
@@ -2339,7 +2548,16 @@ const messages = {
     "reloadBtn": "Yenile",
     "resetDataBtn": "Sıfırla",
     "toggleCoupon": "Kuponu aç/kapat",
-    "itemCountUnit": "ürün"
+    "itemCountUnit": "ürün",
+    "inputModeSingle": "Tek tek",
+    "inputModeBulk": "Toplu yapıştır",
+    "freeThresholdZeroHint": "0 = ücretsiz kargo",
+    "sampleLoadedToast": "Örnek yüklendi. Geri almak için dokunun.",
+    "viewPlanBtn": "Planı gör ↓",
+    "mobileBarSummary": "Toplam {pay} · Kâr {saved}",
+    "maxItemsToast": "En fazla 80 ürün",
+    "maxQtyToast": "Kupon başına en fazla 10",
+    "editPriceHint": "Düzenlemek için fiyata dokun"
   },
   "ar": {
     "name": "العربية",
@@ -2439,7 +2657,16 @@ const messages = {
     "reloadBtn": "إعادة تحميل",
     "resetDataBtn": "إعادة تعيين",
     "toggleCoupon": "تفعيل/تعطيل القسيمة",
-    "itemCountUnit": "منتج"
+    "itemCountUnit": "منتج",
+    "inputModeSingle": "عنصر واحد",
+    "inputModeBulk": "لصق جماعي",
+    "freeThresholdZeroHint": "0 = شحن مجاني",
+    "sampleLoadedToast": "تم تحميل المثال. اضغط تراجع للاستعادة.",
+    "viewPlanBtn": "عرض الخطة ↓",
+    "mobileBarSummary": "الدفع {pay} · توفير {saved}",
+    "maxItemsToast": "الحد الأقصى 80 عنصرًا",
+    "maxQtyToast": "الحد الأقصى 10 لكل قسيمة",
+    "editPriceHint": "اضغط على السعر للتعديل"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2539,7 +2766,16 @@ const messages = {
     "reloadBtn": "रीलोड",
     "resetDataBtn": "रीसेट",
     "toggleCoupon": "कूपन बदलें",
-    "itemCountUnit": "आइटम"
+    "itemCountUnit": "आइटम",
+    "inputModeSingle": "एक आइटम",
+    "inputModeBulk": "बैच पेस्ट",
+    "freeThresholdZeroHint": "0 = मुफ्त शिपिंग",
+    "sampleLoadedToast": "डेमो लोड हुआ। पूर्ववत करने के लिए टैप करें।",
+    "viewPlanBtn": "योजना देखें ↓",
+    "mobileBarSummary": "कुल {pay} · बचत {saved}",
+    "maxItemsToast": "अधिकतम 80 आइटम समर्थित",
+    "maxQtyToast": "प्रति कूपन अधिकतम 10",
+    "editPriceHint": "कीमत बदलने के लिए टैप करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2639,7 +2875,16 @@ const messages = {
     "reloadBtn": "রিলোড",
     "resetDataBtn": "রিসেট",
     "toggleCoupon": "কুপন চালু/বন্ধ",
-    "itemCountUnit": "টি"
+    "itemCountUnit": "টি",
+    "inputModeSingle": "একটি আইটেম",
+    "inputModeBulk": "একসাথে পেস্ট",
+    "freeThresholdZeroHint": "0 = ফ্রি ডেলিভারি",
+    "sampleLoadedToast": "ডেমো লোড হয়েছে। পূর্বাবস্থায় ফেরাতে ট্যাপ করুন।",
+    "viewPlanBtn": "পরিকল্পনা ↓",
+    "mobileBarSummary": "মোট {pay} · সাশ্রয় {saved}",
+    "maxItemsToast": "সর্বোচ্চ ৮০টি আইটেম সমর্থিত",
+    "maxQtyToast": "প্রতি কুপনে সর্বোচ্চ ১০টি",
+    "editPriceHint": "দাম সম্পাদনা করতে ট্যাপ করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2739,7 +2984,16 @@ const messages = {
     "reloadBtn": "Muat ulang",
     "resetDataBtn": "Reset",
     "toggleCoupon": "Aktif/nonaktif voucher",
-    "itemCountUnit": "item"
+    "itemCountUnit": "item",
+    "inputModeSingle": "Satu item",
+    "inputModeBulk": "Tempel massal",
+    "freeThresholdZeroHint": "0 = gratis ongkir",
+    "sampleLoadedToast": "Contoh dimuat. Ketuk Urungkan untuk memulihkan.",
+    "viewPlanBtn": "Lihat hasil ↓",
+    "mobileBarSummary": "Bayar {pay} · Hemat {saved}",
+    "maxItemsToast": "Maksimal 80 item",
+    "maxQtyToast": "Maksimal 10 per kupon",
+    "editPriceHint": "Ketuk harga untuk ubah"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2839,7 +3093,16 @@ const messages = {
     "reloadBtn": "Tải lại",
     "resetDataBtn": "Đặt lại",
     "toggleCoupon": "Bật/tắt mã",
-    "itemCountUnit": "món"
+    "itemCountUnit": "món",
+    "inputModeSingle": "Từng món",
+    "inputModeBulk": "Dán hàng loạt",
+    "freeThresholdZeroHint": "0 = miễn phí ship",
+    "sampleLoadedToast": "Đã tải mẫu. Chạm Hoàn tác để khôi phục.",
+    "viewPlanBtn": "Xem phương án ↓",
+    "mobileBarSummary": "Trả {pay} · Giảm {saved}",
+    "maxItemsToast": "Tối đa 80 sản phẩm",
+    "maxQtyToast": "Tối đa 10 mỗi mã",
+    "editPriceHint": "Chạm vào giá để sửa"
   },
   "th": {
     "name": "ไทย",
@@ -2939,7 +3202,16 @@ const messages = {
     "reloadBtn": "โหลดใหม่",
     "resetDataBtn": "รีเซ็ต",
     "toggleCoupon": "เปิด/ปิดคูปอง",
-    "itemCountUnit": "ชิ้น"
+    "itemCountUnit": "ชิ้น",
+    "inputModeSingle": "เพิ่มทีละชิ้น",
+    "inputModeBulk": "วางหลายรายการ",
+    "freeThresholdZeroHint": "0 = ส่งฟรี",
+    "sampleLoadedToast": "โหลดตัวอย่างแล้ว กดเลิกทำเพื่อกู้คืน",
+    "viewPlanBtn": "ดูแผน ↓",
+    "mobileBarSummary": "จ่าย {pay} · ประหยัด {saved}",
+    "maxItemsToast": "รองรับสูงสุด 80 ชิ้น",
+    "maxQtyToast": "สูงสุด 10 ใบต่อคูปอง",
+    "editPriceHint": "แตะราคาเพื่อแก้ไข"
   }
 };
 
@@ -3049,8 +3321,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   }
 
   // Parse bulk pasted items:
-  // Supports "1290 650 390", "藍牙耳機 1290\n護手霜 650", "1290, 650, 390", "650 護手霜", "耳機: 1,290元", "咖啡*2 150"?
-  // Focus on simple, predictable parsing so users never hit surprising multipliers.
+  // Supports "1290 650 390", "藍牙耳機 1290\n護手霜 650", "1290, 650, 390",
+  // "650 護手霜", "耳機 1290 滑鼠 890", "耳機: 1,290元", and "咖啡 250*2" / "250x2".
   function parseBulkItems(text, startIndex = 1) {
     const raw = String(text ?? '').trim();
     if (!raw) return [];
@@ -3058,44 +3330,100 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const lines = raw.split(/[\r\n;；、]+/).map(s => s.trim()).filter(Boolean);
     let idx = startIndex;
 
-    const pushItem = (name, priceToken) => {
+    const pushItem = (name, priceToken, qty = 1) => {
       const price = sanitizePrice(priceToken);
-      if (!price || results.length >= MAX_ITEMS) return false;
+      if (!price) return false;
+      const count = clampInt(qty, 1, 20, 1);
       const cleanName = String(name || '').replace(/^[:：\-–—,\s]+|[:：\-–—,\s]+$/g, '').trim().slice(0, 32);
-      results.push({ id: 'i' + Date.now().toString(36) + '_' + (idx++), name: cleanName, price });
-      return true;
+      let pushed = false;
+      for (let q = 0; q < count && results.length < MAX_ITEMS; q++) {
+        results.push({ id: 'i' + Date.now().toString(36) + '_' + (idx++), name: cleanName, price });
+        pushed = true;
+      }
+      return pushed;
     };
 
+    const PRICE_TOK_RE = /^\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?元?$/i;
+
     for (const line of lines) {
-      // Case 1: line is purely numbers separated by whitespace or commas (e.g., "1290 650, 390 1,200")
-      const normalizedNums = line.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
+      // Normalize thousands commas (e.g. "1,290" -> "1290") and spaces around multiplier (e.g. "250 * 2" -> "250*2")
+      const normalizedNums = line
+        .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
+        .replace(/(\d+(?:\.\d+)?)\s*([*xX×])\s*(\d{1,2})(?=\s|$|,|元)/g, '$1$2$3');
+
+      // Case 1: line is purely numbers / price*qty tokens separated by whitespace or commas
       const pureTokens = normalizedNums.split(/[\s,]+/).filter(Boolean);
-      const allNumeric = pureTokens.length > 0 && pureTokens.every(tok => /^\$?(?:NT\$?)?\d+(?:\.\d+)?元?$/i.test(tok));
+      const allNumeric = pureTokens.length > 0 && pureTokens.every(tok => PRICE_TOK_RE.test(tok));
       if (allNumeric) {
-        for (const tok of pureTokens) pushItem('', tok);
+        for (const tok of pureTokens) {
+          const m = tok.match(PRICE_TOK_RE);
+          pushItem('', m[1], m[2] ? Number(m[2]) : 1);
+        }
         continue;
       }
 
-      // Case 2: comma-separated segments each possibly containing "name price"
+      // Case 2: comma-separated segments each possibly containing one or more "name price" pairs
       const commaParts = normalizedNums.split(',').map(s => s.trim()).filter(Boolean);
       for (const part of commaParts) {
-        const trailingMatch = part.match(/^(.+?)\s*[:：\-]?\s*\$?(?:NT\$?)?(\d+(?:\.\d+)?)\s*元?$/i);
+        // Case 2a: single line with multiple alternating "name price" pairs (e.g. "耳機 1290 滑鼠 890")
+        const tokens = part.split(/\s+/).filter(Boolean);
+        const priceIdx = [];
+        for (let i = 0; i < tokens.length; i++) {
+          if (PRICE_TOK_RE.test(tokens[i])) priceIdx.push(i);
+        }
+        if (priceIdx.length >= 2) {
+          // Check alternating "name... price" pattern (every price has at least one non-price before it)
+          const allHaveNameBefore = priceIdx.every((pi, k) => pi > (k === 0 ? 0 : priceIdx[k - 1] + 1));
+          const endsWithPrice = priceIdx[priceIdx.length - 1] === tokens.length - 1;
+          if (allHaveNameBefore && endsWithPrice) {
+            let cursor = 0;
+            for (const pi of priceIdx) {
+              const name = tokens.slice(cursor, pi).join(' ');
+              const m = tokens[pi].match(PRICE_TOK_RE);
+              pushItem(name, m[1], m[2] ? Number(m[2]) : 1);
+              cursor = pi + 1;
+            }
+            continue;
+          }
+          // Check alternating "price name..." pattern (starts with price, every price followed by non-price)
+          const startsWithPrice = priceIdx[0] === 0;
+          const allHaveNameAfter = priceIdx.every((pi, k) => {
+            const nextPi = k + 1 < priceIdx.length ? priceIdx[k + 1] : tokens.length;
+            return nextPi > pi + 1;
+          });
+          if (startsWithPrice && allHaveNameAfter) {
+            for (let k = 0; k < priceIdx.length; k++) {
+              const pi = priceIdx[k];
+              const nextPi = k + 1 < priceIdx.length ? priceIdx[k + 1] : tokens.length;
+              const name = tokens.slice(pi + 1, nextPi).join(' ');
+              const m = tokens[pi].match(PRICE_TOK_RE);
+              pushItem(name, m[1], m[2] ? Number(m[2]) : 1);
+            }
+            continue;
+          }
+        }
+
+        const trailingMatch = part.match(/^(.+?)\s*[:：\-]?\s*\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?\s*元?$/i);
         if (trailingMatch && !/^\d+$/.test(trailingMatch[1].trim())) {
-          pushItem(trailingMatch[1], trailingMatch[2]);
+          pushItem(trailingMatch[1], trailingMatch[2], trailingMatch[3] ? Number(trailingMatch[3]) : 1);
           continue;
         }
-        const leadingMatch = part.match(/^\$?(?:NT\$?)?(\d+(?:\.\d+)?)\s*元?\s+(.+)$/i);
+        const leadingMatch = part.match(/^\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?\s*元?\s+(.+)$/i);
         if (leadingMatch) {
-          pushItem(leadingMatch[2], leadingMatch[1]);
+          pushItem(leadingMatch[3], leadingMatch[1], leadingMatch[2] ? Number(leadingMatch[2]) : 1);
           continue;
         }
         // Fallback: extract any numeric tokens from the segment
-        const numMatches = part.match(/\d+(?:\.\d+)?/g);
+        const numMatches = part.match(/\d+(?:\.\d+)?(?:[*xX×]\d{1,2})?/g);
         if (numMatches && numMatches.length === 1) {
+          const m = numMatches[0].match(/^(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?$/);
           const name = part.replace(numMatches[0], '').replace(/[$元]|NT\$/gi, '');
-          pushItem(name, numMatches[0]);
+          pushItem(name, m[1], m[2] ? Number(m[2]) : 1);
         } else if (numMatches) {
-          for (const tok of numMatches) pushItem('', tok);
+          for (const tok of numMatches) {
+            const m = tok.match(/^(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?$/);
+            pushItem('', m[1], m[2] ? Number(m[2]) : 1);
+          }
         }
       }
     }
@@ -3117,7 +3445,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   function calcShipping(subtotal, discount, shipping) {
     if (!shipping || shipping.fee <= 0) return 0;
-    if (shipping.freeThreshold <= 0) return shipping.fee;
+    if (shipping.freeThreshold <= 0) return 0;
     const base = shipping.checkAfterDiscount ? (subtotal - discount) : subtotal;
     return base >= shipping.freeThreshold ? 0 : shipping.fee;
   }
@@ -3609,8 +3937,26 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     // 1. Free shipping gap hint.
     if (shipping.fee > 0 && shipping.freeThreshold > 0 && order.shipping > 0) {
       const base = shipping.checkAfterDiscount ? (order.subtotal - order.discount) : order.subtotal;
-      const gap = shipping.freeThreshold - base;
-      if (gap > 0) {
+      const rawGap = shipping.freeThreshold - base;
+      if (rawGap > 0) {
+        let gap = rawGap;
+        if (shipping.checkAfterDiscount && order.coupon && order.coupon.type === 'percent') {
+          const c = order.coupon;
+          const cap = c.cap > 0 ? c.cap : Infinity;
+          const meets = extra => {
+            const sub = order.subtotal + extra;
+            return (sub - calcDiscount(sub, c)) >= shipping.freeThreshold;
+          };
+          // Estimate minimum extra spend accounting for percentage discount and optional cap.
+          let est = Math.ceil(rawGap / Math.max(0.01, 1 - c.value / 100));
+          if (cap < Infinity) {
+            const capExtra = Math.max(1, shipping.freeThreshold + cap - order.subtotal);
+            est = Math.min(est, capExtra);
+          }
+          gap = Math.max(1, est);
+          while (gap > 1 && meets(gap - 1)) gap -= 1;
+          while (!meets(gap) && gap < MAX_PRICE) gap += 1;
+        }
         hints.push({
           kind: 'shipping',
           gap,
@@ -3628,10 +3974,9 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       seen.add(c.signature);
       const gap = c.minSpend - order.subtotal;
       if (gap <= 0) continue;
-      // Hypothetical discount if user adds `gap` dollars to reach c.minSpend
-      const projectedSub = c.minSpend;
-      const projectedDisc = calcDiscount(projectedSub, c);
-      const netGain = projectedDisc - order.discount;
+      // Hypothetical net savings (discount + shipping change) if user adds `gap` to reach c.minSpend.
+      const projectedMetrics = orderMetrics(c.minSpend, c, shipping);
+      const netGain = (projectedMetrics.discount - order.discount) + (order.shipping - projectedMetrics.shipping);
       if (netGain > 0) {
         cHints.push({
           kind: 'coupon',
@@ -3846,9 +4191,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   const PRESET_COUPONS = [
     { key: 'p999', type: 'amount', minSpend: 999, value: 100, cap: 0 },
     { key: 'p1500_9', type: 'percent', minSpend: 1500, value: 10, cap: 300 },
-    { key: 'p2000', type: 'amount', minSpend: 2000, value: 250, cap: 0 },
-    { key: 'p3000', type: 'amount', minSpend: 3000, value: 400, cap: 0 },
-    { key: 'p1000_85', type: 'percent', minSpend: 1000, value: 15, cap: 250 }
+    { key: 'p2000', type: 'amount', minSpend: 2000, value: 250, cap: 0 }
   ];
 
   const defaultState = () => ({
@@ -3900,6 +4243,38 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const remain = 100 - offPct;
     if (remain % 10 === 0) return String(remain / 10);
     return String(remain);
+  }
+
+  function isFoldLocale() {
+    const code = currentLang();
+    return code === 'zh-TW' || code === 'zh-CN';
+  }
+
+  // Convert Chinese fold input (e.g. 9 -> 10% off, 85 -> 15% off, 8.5 -> 15% off) to off%.
+  function parsePercentInput(raw) {
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    if (isFoldLocale()) {
+      if (num < 10) {
+        const off = Math.round((10 - num) * 10);
+        return off >= 1 && off <= 90 ? off : null;
+      }
+      if (num >= 10 && num <= 99) {
+        const off = Math.round(100 - num);
+        return off >= 1 && off <= 90 ? off : null;
+      }
+      return null;
+    }
+    const off = Math.round(num);
+    return off >= 1 && off <= 90 ? off : null;
+  }
+
+  function cloneStateSnapshot(src) {
+    return {
+      items: src.items.map(it => ({ ...it })),
+      coupons: src.coupons.map(c => ({ ...c })),
+      shipping: { ...src.shipping }
+    };
   }
 
   function formatCouponLabel(coupon) {
@@ -3969,6 +4344,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   let undoBackup = null;
   let lastResult = null;
   let customCouponType = 'amount';
+  let inputMode = 'single';
   let toastTimer = null;
 
   window.isDirtyInput = () => {
@@ -3989,15 +4365,28 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     } catch {}
   }
 
-  function showToast(text) {
+  function hideToast() {
     const node = el('toast');
     if (!node) return;
-    node.textContent = text;
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) node.hidePopover();
+    } catch {}
+    node.hidden = true;
+  }
+
+  function showToast(text, options = {}) {
+    const node = el('toast');
+    const txt = el('toastText');
+    const undoBtn = el('toastUndo');
+    if (!node || !txt) return;
+    txt.textContent = text;
+    if (undoBtn) undoBtn.hidden = !options.withUndo;
     node.hidden = false;
+    try {
+      if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) node.showPopover();
+    } catch {}
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      node.hidden = true;
-    }, 1850);
+    toastTimer = setTimeout(hideToast, options.withUndo ? 4200 : 1850);
   }
 
   async function copyText(text) {
@@ -4070,13 +4459,18 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   function renderCouponPreview() {
     const minSpend = Math.max(0, Math.round(Number(el('cMinSpend').value) || 0));
-    const value = Math.max(1, Math.round(Number(el('cValue').value) || 1));
-    const cap = Math.max(0, Math.round(Number(el('cCap').value) || 0));
-    el('cValueLabel').textContent = customCouponType === 'percent' ? tr().valuePercentLabel : tr().valueAmountLabel;
+    const cap = customCouponType === 'percent' ? Math.max(0, Math.round(Number(el('cCap').value) || 0)) : 0;
+    const isPct = customCouponType === 'percent';
+    el('cValueLabel').textContent = isPct ? tr().valuePercentLabel : tr().valueAmountLabel;
+    el('cCapField').hidden = !isPct;
+    el('cValue').step = isPct && isFoldLocale() ? 'any' : '1';
+    const offVal = isPct
+      ? (parsePercentInput(el('cValue').value) ?? 10)
+      : Math.max(1, Math.round(Number(el('cValue').value) || 1));
     el('couponPreview').textContent = '→ ' + formatCouponLabel({
       type: customCouponType,
       minSpend,
-      value: customCouponType === 'percent' ? Math.min(90, value) : value,
+      value: offVal,
       cap,
       label: ''
     });
@@ -4103,7 +4497,43 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       const priceSpan = document.createElement('span');
       priceSpan.className = 'item-price';
       priceSpan.textContent = money(item.price);
+      label.title = t.editPriceHint;
       label.append(priceSpan);
+      label.onclick = () => {
+        if (li.querySelector('.item-price-input')) return;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '1';
+        input.max = '10000000';
+        input.step = '1';
+        input.inputMode = 'numeric';
+        input.className = 'item-price-input';
+        input.value = String(item.price);
+        input.setAttribute('aria-label', t.itemPricePlaceholder);
+        priceSpan.replaceWith(input);
+        input.focus();
+        input.select();
+        let done = false;
+        const finish = save => {
+          if (done) return;
+          done = true;
+          if (save) {
+            const nextPrice = Solver.sanitizeItem({ name: item.name, price: input.value }, index + 1);
+            if (nextPrice && nextPrice.price !== item.price) {
+              item.price = nextPrice.price;
+              undoBackup = null;
+              commit();
+              return;
+            }
+          }
+          renderItems();
+        };
+        input.onblur = () => finish(true);
+        input.onkeydown = e => {
+          if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+          else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        };
+      };
 
       const rm = document.createElement('button');
       rm.type = 'button';
@@ -4226,6 +4656,17 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('sharePlan').disabled = res.empty;
     el('downloadTxt').disabled = res.empty;
 
+    const mobileBar = el('mobileResultBar');
+    if (mobileBar) {
+      mobileBar.hidden = res.empty;
+      if (!res.empty) {
+        el('mobileResultSummary').textContent = fmt(t.mobileBarSummary, {
+          pay: money(res.totalPayable),
+          saved: money(res.totalSavedVsRaw)
+        });
+      }
+    }
+
     const list = el('orderList');
     list.replaceChildren();
     res.orders.forEach((order, idx) => {
@@ -4323,6 +4764,10 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     );
     if (existing) {
       existing.enabled = true;
+      if (existing.qty >= 10) {
+        showToast(tr().maxQtyToast);
+        return;
+      }
       existing.qty = Math.min(10, existing.qty + 1);
     } else {
       state.coupons.push(Solver.sanitizeCoupon({
@@ -4409,6 +4854,31 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('shipAfterDiscount').checked = state.shipping.checkAfterDiscount !== false;
   }
 
+  function setInputMode(mode) {
+    inputMode = mode === 'bulk' ? 'bulk' : 'single';
+    const isBulk = inputMode === 'bulk';
+    el('bulkBox').hidden = !isBulk;
+    el('singleItemForm').hidden = isBulk;
+    el('modeSingleBtn').classList.toggle('active', !isBulk);
+    el('modeSingleBtn').setAttribute('aria-pressed', String(!isBulk));
+    el('modeBulkBtn').classList.toggle('active', isBulk);
+    el('modeBulkBtn').setAttribute('aria-pressed', String(isBulk));
+  }
+  el('modeSingleBtn').onclick = () => { setInputMode('single'); el('itemPrice').focus(); };
+  el('modeBulkBtn').onclick = () => { setInputMode('bulk'); el('bulkInput').focus(); };
+
+  el('jumpToResult').onclick = () => {
+    const target = el('step3Heading');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  el('bulkInput').addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      el('addBulk').click();
+    }
+  });
+
   el('addBulk').onclick = () => {
     const raw = el('bulkInput').value;
     const parsed = Solver.parseBulkItems(raw, state.items.length + 1);
@@ -4417,7 +4887,11 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       return;
     }
     const room = Solver.MAX_ITEMS - state.items.length;
-    const toAdd = parsed.slice(0, Math.max(0, room));
+    if (room <= 0) {
+      showToast(tr().maxItemsToast);
+      return;
+    }
+    const toAdd = parsed.slice(0, room);
     state.items.push(...toAdd);
     el('bulkInput').value = '';
     undoBackup = null;
@@ -4437,37 +4911,50 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       el('itemPrice').focus();
       return;
     }
-    if (state.items.length < Solver.MAX_ITEMS) {
-      state.items.push(item);
-      el('itemName').value = '';
-      el('itemPrice').value = '';
-      undoBackup = null;
-      commit();
+    if (state.items.length >= Solver.MAX_ITEMS) {
+      showToast(tr().maxItemsToast);
+      return;
     }
+    state.items.push(item);
+    el('itemName').value = '';
+    el('itemPrice').value = '';
+    undoBackup = null;
+    commit();
   };
 
-  el('loadSample').onclick = () => {
-    const sample = Solver.double11Sample();
-    state = { schemaVersion: SCHEMA_VERSION, ...sample };
+  function restoreUndo() {
+    if (!undoBackup) return;
+    state = {
+      schemaVersion: SCHEMA_VERSION,
+      items: undoBackup.items.map(it => ({ ...it })),
+      coupons: undoBackup.coupons.map(c => ({ ...c })),
+      shipping: { ...undoBackup.shipping }
+    };
     undoBackup = null;
+    hideToast();
     syncInputsFromState();
     commit();
+  }
+
+  el('loadSample').onclick = () => {
+    undoBackup = cloneStateSnapshot(state);
+    const sample = Solver.double11Sample();
+    state = { schemaVersion: SCHEMA_VERSION, ...sample };
+    syncInputsFromState();
+    commit();
+    showToast(tr().sampleLoadedToast, { withUndo: true });
   };
 
   el('clearItems').onclick = () => {
     if (!state.items.length) return;
-    undoBackup = state.items.slice();
+    undoBackup = cloneStateSnapshot(state);
     state.items = [];
     commit();
-    showToast(tr().clearedToast);
+    showToast(tr().clearedToast, { withUndo: true });
   };
 
-  el('undoClear').onclick = () => {
-    if (!undoBackup) return;
-    state.items = undoBackup.slice();
-    undoBackup = null;
-    commit();
-  };
+  el('undoClear').onclick = restoreUndo;
+  el('toastUndo').onclick = restoreUndo;
 
   // Shipping controls
   const onShippingChange = () => {
@@ -4490,7 +4977,14 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('typeAmount').setAttribute('aria-pressed', String(customCouponType === 'amount'));
     el('typePercent').classList.toggle('active', customCouponType === 'percent');
     el('typePercent').setAttribute('aria-pressed', String(customCouponType === 'percent'));
-    if (customCouponType === 'percent' && Number(el('cValue').value) > 90) el('cValue').value = '10';
+    if (customCouponType === 'percent') {
+      const cur = Number(el('cValue').value);
+      if (isFoldLocale()) {
+        if (!Number.isFinite(cur) || cur <= 0 || cur > 99 || cur > 90) el('cValue').value = '9';
+      } else if (cur > 90) {
+        el('cValue').value = '10';
+      }
+    }
     renderCouponPreview();
   };
   el('typeAmount').onclick = () => setCouponType('amount');
@@ -4502,8 +4996,9 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   el('couponForm').onsubmit = event => {
     event.preventDefault();
     const minSpend = Number(el('cMinSpend').value);
-    const val = Number(el('cValue').value);
-    const cap = Number(el('cCap').value || 0);
+    const rawVal = Number(el('cValue').value);
+    const val = customCouponType === 'percent' ? parsePercentInput(rawVal) : rawVal;
+    const cap = customCouponType === 'percent' ? Number(el('cCap').value || 0) : 0;
     const qty = Number(el('cQty').value || 1);
     if (!Number.isFinite(minSpend) || minSpend < 0 || !Number.isFinite(val) || val <= 0 ||
         (customCouponType === 'percent' && val > 90)) {

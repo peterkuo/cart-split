@@ -10,9 +10,7 @@
   const PRESET_COUPONS = [
     { key: 'p999', type: 'amount', minSpend: 999, value: 100, cap: 0 },
     { key: 'p1500_9', type: 'percent', minSpend: 1500, value: 10, cap: 300 },
-    { key: 'p2000', type: 'amount', minSpend: 2000, value: 250, cap: 0 },
-    { key: 'p3000', type: 'amount', minSpend: 3000, value: 400, cap: 0 },
-    { key: 'p1000_85', type: 'percent', minSpend: 1000, value: 15, cap: 250 }
+    { key: 'p2000', type: 'amount', minSpend: 2000, value: 250, cap: 0 }
   ];
 
   const defaultState = () => ({
@@ -64,6 +62,38 @@
     const remain = 100 - offPct;
     if (remain % 10 === 0) return String(remain / 10);
     return String(remain);
+  }
+
+  function isFoldLocale() {
+    const code = currentLang();
+    return code === 'zh-TW' || code === 'zh-CN';
+  }
+
+  // Convert Chinese fold input (e.g. 9 -> 10% off, 85 -> 15% off, 8.5 -> 15% off) to off%.
+  function parsePercentInput(raw) {
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    if (isFoldLocale()) {
+      if (num < 10) {
+        const off = Math.round((10 - num) * 10);
+        return off >= 1 && off <= 90 ? off : null;
+      }
+      if (num >= 10 && num <= 99) {
+        const off = Math.round(100 - num);
+        return off >= 1 && off <= 90 ? off : null;
+      }
+      return null;
+    }
+    const off = Math.round(num);
+    return off >= 1 && off <= 90 ? off : null;
+  }
+
+  function cloneStateSnapshot(src) {
+    return {
+      items: src.items.map(it => ({ ...it })),
+      coupons: src.coupons.map(c => ({ ...c })),
+      shipping: { ...src.shipping }
+    };
   }
 
   function formatCouponLabel(coupon) {
@@ -133,6 +163,7 @@
   let undoBackup = null;
   let lastResult = null;
   let customCouponType = 'amount';
+  let inputMode = 'single';
   let toastTimer = null;
 
   window.isDirtyInput = () => {
@@ -153,15 +184,28 @@
     } catch {}
   }
 
-  function showToast(text) {
+  function hideToast() {
     const node = el('toast');
     if (!node) return;
-    node.textContent = text;
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) node.hidePopover();
+    } catch {}
+    node.hidden = true;
+  }
+
+  function showToast(text, options = {}) {
+    const node = el('toast');
+    const txt = el('toastText');
+    const undoBtn = el('toastUndo');
+    if (!node || !txt) return;
+    txt.textContent = text;
+    if (undoBtn) undoBtn.hidden = !options.withUndo;
     node.hidden = false;
+    try {
+      if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) node.showPopover();
+    } catch {}
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      node.hidden = true;
-    }, 1850);
+    toastTimer = setTimeout(hideToast, options.withUndo ? 4200 : 1850);
   }
 
   async function copyText(text) {
@@ -234,13 +278,18 @@
 
   function renderCouponPreview() {
     const minSpend = Math.max(0, Math.round(Number(el('cMinSpend').value) || 0));
-    const value = Math.max(1, Math.round(Number(el('cValue').value) || 1));
-    const cap = Math.max(0, Math.round(Number(el('cCap').value) || 0));
-    el('cValueLabel').textContent = customCouponType === 'percent' ? tr().valuePercentLabel : tr().valueAmountLabel;
+    const cap = customCouponType === 'percent' ? Math.max(0, Math.round(Number(el('cCap').value) || 0)) : 0;
+    const isPct = customCouponType === 'percent';
+    el('cValueLabel').textContent = isPct ? tr().valuePercentLabel : tr().valueAmountLabel;
+    el('cCapField').hidden = !isPct;
+    el('cValue').step = isPct && isFoldLocale() ? 'any' : '1';
+    const offVal = isPct
+      ? (parsePercentInput(el('cValue').value) ?? 10)
+      : Math.max(1, Math.round(Number(el('cValue').value) || 1));
     el('couponPreview').textContent = '→ ' + formatCouponLabel({
       type: customCouponType,
       minSpend,
-      value: customCouponType === 'percent' ? Math.min(90, value) : value,
+      value: offVal,
       cap,
       label: ''
     });
@@ -267,7 +316,43 @@
       const priceSpan = document.createElement('span');
       priceSpan.className = 'item-price';
       priceSpan.textContent = money(item.price);
+      label.title = t.editPriceHint;
       label.append(priceSpan);
+      label.onclick = () => {
+        if (li.querySelector('.item-price-input')) return;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '1';
+        input.max = '10000000';
+        input.step = '1';
+        input.inputMode = 'numeric';
+        input.className = 'item-price-input';
+        input.value = String(item.price);
+        input.setAttribute('aria-label', t.itemPricePlaceholder);
+        priceSpan.replaceWith(input);
+        input.focus();
+        input.select();
+        let done = false;
+        const finish = save => {
+          if (done) return;
+          done = true;
+          if (save) {
+            const nextPrice = Solver.sanitizeItem({ name: item.name, price: input.value }, index + 1);
+            if (nextPrice && nextPrice.price !== item.price) {
+              item.price = nextPrice.price;
+              undoBackup = null;
+              commit();
+              return;
+            }
+          }
+          renderItems();
+        };
+        input.onblur = () => finish(true);
+        input.onkeydown = e => {
+          if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+          else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        };
+      };
 
       const rm = document.createElement('button');
       rm.type = 'button';
@@ -390,6 +475,17 @@
     el('sharePlan').disabled = res.empty;
     el('downloadTxt').disabled = res.empty;
 
+    const mobileBar = el('mobileResultBar');
+    if (mobileBar) {
+      mobileBar.hidden = res.empty;
+      if (!res.empty) {
+        el('mobileResultSummary').textContent = fmt(t.mobileBarSummary, {
+          pay: money(res.totalPayable),
+          saved: money(res.totalSavedVsRaw)
+        });
+      }
+    }
+
     const list = el('orderList');
     list.replaceChildren();
     res.orders.forEach((order, idx) => {
@@ -487,6 +583,10 @@
     );
     if (existing) {
       existing.enabled = true;
+      if (existing.qty >= 10) {
+        showToast(tr().maxQtyToast);
+        return;
+      }
       existing.qty = Math.min(10, existing.qty + 1);
     } else {
       state.coupons.push(Solver.sanitizeCoupon({
@@ -573,6 +673,31 @@
     el('shipAfterDiscount').checked = state.shipping.checkAfterDiscount !== false;
   }
 
+  function setInputMode(mode) {
+    inputMode = mode === 'bulk' ? 'bulk' : 'single';
+    const isBulk = inputMode === 'bulk';
+    el('bulkBox').hidden = !isBulk;
+    el('singleItemForm').hidden = isBulk;
+    el('modeSingleBtn').classList.toggle('active', !isBulk);
+    el('modeSingleBtn').setAttribute('aria-pressed', String(!isBulk));
+    el('modeBulkBtn').classList.toggle('active', isBulk);
+    el('modeBulkBtn').setAttribute('aria-pressed', String(isBulk));
+  }
+  el('modeSingleBtn').onclick = () => { setInputMode('single'); el('itemPrice').focus(); };
+  el('modeBulkBtn').onclick = () => { setInputMode('bulk'); el('bulkInput').focus(); };
+
+  el('jumpToResult').onclick = () => {
+    const target = el('step3Heading');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  el('bulkInput').addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      el('addBulk').click();
+    }
+  });
+
   el('addBulk').onclick = () => {
     const raw = el('bulkInput').value;
     const parsed = Solver.parseBulkItems(raw, state.items.length + 1);
@@ -581,7 +706,11 @@
       return;
     }
     const room = Solver.MAX_ITEMS - state.items.length;
-    const toAdd = parsed.slice(0, Math.max(0, room));
+    if (room <= 0) {
+      showToast(tr().maxItemsToast);
+      return;
+    }
+    const toAdd = parsed.slice(0, room);
     state.items.push(...toAdd);
     el('bulkInput').value = '';
     undoBackup = null;
@@ -601,37 +730,50 @@
       el('itemPrice').focus();
       return;
     }
-    if (state.items.length < Solver.MAX_ITEMS) {
-      state.items.push(item);
-      el('itemName').value = '';
-      el('itemPrice').value = '';
-      undoBackup = null;
-      commit();
+    if (state.items.length >= Solver.MAX_ITEMS) {
+      showToast(tr().maxItemsToast);
+      return;
     }
+    state.items.push(item);
+    el('itemName').value = '';
+    el('itemPrice').value = '';
+    undoBackup = null;
+    commit();
   };
 
-  el('loadSample').onclick = () => {
-    const sample = Solver.double11Sample();
-    state = { schemaVersion: SCHEMA_VERSION, ...sample };
+  function restoreUndo() {
+    if (!undoBackup) return;
+    state = {
+      schemaVersion: SCHEMA_VERSION,
+      items: undoBackup.items.map(it => ({ ...it })),
+      coupons: undoBackup.coupons.map(c => ({ ...c })),
+      shipping: { ...undoBackup.shipping }
+    };
     undoBackup = null;
+    hideToast();
     syncInputsFromState();
     commit();
+  }
+
+  el('loadSample').onclick = () => {
+    undoBackup = cloneStateSnapshot(state);
+    const sample = Solver.double11Sample();
+    state = { schemaVersion: SCHEMA_VERSION, ...sample };
+    syncInputsFromState();
+    commit();
+    showToast(tr().sampleLoadedToast, { withUndo: true });
   };
 
   el('clearItems').onclick = () => {
     if (!state.items.length) return;
-    undoBackup = state.items.slice();
+    undoBackup = cloneStateSnapshot(state);
     state.items = [];
     commit();
-    showToast(tr().clearedToast);
+    showToast(tr().clearedToast, { withUndo: true });
   };
 
-  el('undoClear').onclick = () => {
-    if (!undoBackup) return;
-    state.items = undoBackup.slice();
-    undoBackup = null;
-    commit();
-  };
+  el('undoClear').onclick = restoreUndo;
+  el('toastUndo').onclick = restoreUndo;
 
   // Shipping controls
   const onShippingChange = () => {
@@ -654,7 +796,14 @@
     el('typeAmount').setAttribute('aria-pressed', String(customCouponType === 'amount'));
     el('typePercent').classList.toggle('active', customCouponType === 'percent');
     el('typePercent').setAttribute('aria-pressed', String(customCouponType === 'percent'));
-    if (customCouponType === 'percent' && Number(el('cValue').value) > 90) el('cValue').value = '10';
+    if (customCouponType === 'percent') {
+      const cur = Number(el('cValue').value);
+      if (isFoldLocale()) {
+        if (!Number.isFinite(cur) || cur <= 0 || cur > 99 || cur > 90) el('cValue').value = '9';
+      } else if (cur > 90) {
+        el('cValue').value = '10';
+      }
+    }
     renderCouponPreview();
   };
   el('typeAmount').onclick = () => setCouponType('amount');
@@ -666,8 +815,9 @@
   el('couponForm').onsubmit = event => {
     event.preventDefault();
     const minSpend = Number(el('cMinSpend').value);
-    const val = Number(el('cValue').value);
-    const cap = Number(el('cCap').value || 0);
+    const rawVal = Number(el('cValue').value);
+    const val = customCouponType === 'percent' ? parsePercentInput(rawVal) : rawVal;
+    const cap = customCouponType === 'percent' ? Number(el('cCap').value || 0) : 0;
     const qty = Number(el('cQty').value || 1);
     if (!Number.isFinite(minSpend) || minSpend < 0 || !Number.isFinite(val) || val <= 0 ||
         (customCouponType === 'percent' && val > 90)) {

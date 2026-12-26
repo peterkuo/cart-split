@@ -414,3 +414,37 @@ test('solver respects percent caps, exact optimality, heuristic mode and URL rou
   assert.equal(dec.shipping.freeThreshold, 499);
   assert.equal(Solver.decodeState('!!!bad!!!'), null);
 });
+
+test('solver fixes: 0-threshold free shipping, multi-pair & multiplier bulk parse, percent shipping gap', () => {
+  // 1. freeThreshold = 0 means free shipping (0元免運)
+  assert.equal(Solver.calcShipping(300, 0, { fee: 60, freeThreshold: 0, checkAfterDiscount: true }), 0);
+  const freeRes = Solver.optimizeCart([{ id: 'x', name: 'A', price: 300 }], [], { fee: 60, freeThreshold: 0, checkAfterDiscount: true });
+  assert.equal(freeRes.totalShipping, 0);
+
+  // 2. Single-line multiple "name price" pairs and *qty / xqty multipliers
+  const multi = Solver.parseBulkItems('耳機 1290 滑鼠 890\n咖啡 250*2\n100x2 350');
+  assert.deepEqual(multi.map(p => [p.name, p.price]), [
+    ['耳機', 1290],
+    ['滑鼠', 890],
+    ['咖啡', 250],
+    ['咖啡', 250],
+    ['', 100],
+    ['', 100],
+    ['', 350]
+  ]);
+
+  // 3. Percent discount + checkAfterDiscount free shipping gap accounts for discount on added spend
+  // Subtotal 1000 with 20% off -> discount 200 -> after-discount 800, threshold 1000.
+  // With floor rounding: 1249 - floor(1249*0.2)=1249-249=1000 (>=1000), while 1248-249=999 (<1000).
+  const pctCoupon = { id: 'pc1', type: 'percent', minSpend: 1000, value: 20, cap: 0, qty: 1, enabled: true };
+  const pctRes = Solver.optimizeCart(
+    [{ id: 'p1', name: 'Coat', price: 1000 }],
+    [pctCoupon],
+    { fee: 60, freeThreshold: 1000, checkAfterDiscount: true }
+  );
+  const shipHint = pctRes.orders[0].hints.find(h => h.kind === 'shipping');
+  assert.ok(shipHint, 'expected shipping hint');
+  assert.equal(shipHint.gap, 249);
+  assert.ok(1000 + shipHint.gap - Solver.calcDiscount(1000 + shipHint.gap, pctCoupon) >= 1000);
+  assert.ok(1000 + shipHint.gap - 1 - Solver.calcDiscount(1000 + shipHint.gap - 1, pctCoupon) < 1000);
+});

@@ -245,6 +245,34 @@ textarea {
   line-height: 1.45;
 }
 
+.input-mode-row {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.mode-btn {
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border-radius: 9px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.mode-btn.active {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .bulk-box {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -285,35 +313,47 @@ textarea {
 .item-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   border: 1px solid var(--line);
   background: var(--bg);
   border-radius: 999px;
-  padding: 2px 3px 2px 10px;
+  padding: 0 2px 0 12px;
   max-width: 100%;
   font-size: 0.88rem;
 }
 
 .item-chip .item-text {
   overflow-wrap: anywhere;
+  cursor: pointer;
+  padding-block: 6px;
 }
 
 .item-chip .item-price {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  border-bottom: 1px dashed var(--line);
+}
+
+.item-chip .item-price-input {
+  width: 5.2rem;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
 }
 
 .chip-remove {
-  min-width: 34px;
-  min-height: 34px;
-  width: 34px;
-  height: 34px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  width: var(--tap-min);
+  height: var(--tap-min);
   padding: 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   line-height: 1;
 }
 
@@ -361,6 +401,12 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
 .chip-grid {
   display: flex;
   flex-wrap: wrap;
@@ -368,7 +414,7 @@ textarea {
 }
 
 .preset-btn {
-  min-height: 40px;
+  min-height: var(--tap-min);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 0.88rem;
@@ -414,7 +460,7 @@ textarea {
 }
 
 .seg-btn {
-  min-height: 40px;
+  min-height: var(--tap-min);
   background: var(--surface);
   border-color: var(--line);
   font-size: 0.9rem;
@@ -498,8 +544,8 @@ textarea {
 }
 
 .qty-btn {
-  min-width: 34px;
-  min-height: 36px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -720,22 +766,49 @@ textarea {
   background: var(--bg);
 }
 
-/* Fixed non-shifting toast */
+/* Mobile sticky summary bar (hidden on desktop where Step 3 is sticky) */
+.mobile-result-bar {
+  display: none;
+}
+
+/* Fixed Top-Layer non-shifting toast (R098) */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: 50%;
   bottom: max(18px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   background: var(--ink);
   color: var(--surface);
-  padding: 9px 16px;
+  padding: 8px 16px;
   border-radius: 999px;
   font-size: 0.9rem;
-  max-width: min(92vw, 28rem);
+  max-width: min(92vw, 30rem);
   text-align: center;
-  z-index: 50;
-  pointer-events: none;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   box-shadow: 0 6px 20px rgba(38, 48, 42, 0.22);
+}
+
+.toast-undo {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toast-undo:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 /* Help dialog */
@@ -876,6 +949,29 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   }
   .result-column {
     position: static;
+  }
+  .mobile-result-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 30;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 8px 10px 8px 14px;
+    box-shadow: 0 8px 24px rgba(38, 48, 42, 0.16);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .mobile-jump-btn {
+    min-height: var(--tap-min);
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
 }
 

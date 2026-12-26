@@ -85,8 +85,8 @@
   }
 
   // Parse bulk pasted items:
-  // Supports "1290 650 390", "藍牙耳機 1290\n護手霜 650", "1290, 650, 390", "650 護手霜", "耳機: 1,290元", "咖啡*2 150"?
-  // Focus on simple, predictable parsing so users never hit surprising multipliers.
+  // Supports "1290 650 390", "藍牙耳機 1290\n護手霜 650", "1290, 650, 390",
+  // "650 護手霜", "耳機 1290 滑鼠 890", "耳機: 1,290元", and "咖啡 250*2" / "250x2".
   function parseBulkItems(text, startIndex = 1) {
     const raw = String(text ?? '').trim();
     if (!raw) return [];
@@ -94,44 +94,100 @@
     const lines = raw.split(/[\r\n;；、]+/).map(s => s.trim()).filter(Boolean);
     let idx = startIndex;
 
-    const pushItem = (name, priceToken) => {
+    const pushItem = (name, priceToken, qty = 1) => {
       const price = sanitizePrice(priceToken);
-      if (!price || results.length >= MAX_ITEMS) return false;
+      if (!price) return false;
+      const count = clampInt(qty, 1, 20, 1);
       const cleanName = String(name || '').replace(/^[:：\-–—,\s]+|[:：\-–—,\s]+$/g, '').trim().slice(0, 32);
-      results.push({ id: 'i' + Date.now().toString(36) + '_' + (idx++), name: cleanName, price });
-      return true;
+      let pushed = false;
+      for (let q = 0; q < count && results.length < MAX_ITEMS; q++) {
+        results.push({ id: 'i' + Date.now().toString(36) + '_' + (idx++), name: cleanName, price });
+        pushed = true;
+      }
+      return pushed;
     };
 
+    const PRICE_TOK_RE = /^\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?元?$/i;
+
     for (const line of lines) {
-      // Case 1: line is purely numbers separated by whitespace or commas (e.g., "1290 650, 390 1,200")
-      const normalizedNums = line.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
+      // Normalize thousands commas (e.g. "1,290" -> "1290") and spaces around multiplier (e.g. "250 * 2" -> "250*2")
+      const normalizedNums = line
+        .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
+        .replace(/(\d+(?:\.\d+)?)\s*([*xX×])\s*(\d{1,2})(?=\s|$|,|元)/g, '$1$2$3');
+
+      // Case 1: line is purely numbers / price*qty tokens separated by whitespace or commas
       const pureTokens = normalizedNums.split(/[\s,]+/).filter(Boolean);
-      const allNumeric = pureTokens.length > 0 && pureTokens.every(tok => /^\$?(?:NT\$?)?\d+(?:\.\d+)?元?$/i.test(tok));
+      const allNumeric = pureTokens.length > 0 && pureTokens.every(tok => PRICE_TOK_RE.test(tok));
       if (allNumeric) {
-        for (const tok of pureTokens) pushItem('', tok);
+        for (const tok of pureTokens) {
+          const m = tok.match(PRICE_TOK_RE);
+          pushItem('', m[1], m[2] ? Number(m[2]) : 1);
+        }
         continue;
       }
 
-      // Case 2: comma-separated segments each possibly containing "name price"
+      // Case 2: comma-separated segments each possibly containing one or more "name price" pairs
       const commaParts = normalizedNums.split(',').map(s => s.trim()).filter(Boolean);
       for (const part of commaParts) {
-        const trailingMatch = part.match(/^(.+?)\s*[:：\-]?\s*\$?(?:NT\$?)?(\d+(?:\.\d+)?)\s*元?$/i);
+        // Case 2a: single line with multiple alternating "name price" pairs (e.g. "耳機 1290 滑鼠 890")
+        const tokens = part.split(/\s+/).filter(Boolean);
+        const priceIdx = [];
+        for (let i = 0; i < tokens.length; i++) {
+          if (PRICE_TOK_RE.test(tokens[i])) priceIdx.push(i);
+        }
+        if (priceIdx.length >= 2) {
+          // Check alternating "name... price" pattern (every price has at least one non-price before it)
+          const allHaveNameBefore = priceIdx.every((pi, k) => pi > (k === 0 ? 0 : priceIdx[k - 1] + 1));
+          const endsWithPrice = priceIdx[priceIdx.length - 1] === tokens.length - 1;
+          if (allHaveNameBefore && endsWithPrice) {
+            let cursor = 0;
+            for (const pi of priceIdx) {
+              const name = tokens.slice(cursor, pi).join(' ');
+              const m = tokens[pi].match(PRICE_TOK_RE);
+              pushItem(name, m[1], m[2] ? Number(m[2]) : 1);
+              cursor = pi + 1;
+            }
+            continue;
+          }
+          // Check alternating "price name..." pattern (starts with price, every price followed by non-price)
+          const startsWithPrice = priceIdx[0] === 0;
+          const allHaveNameAfter = priceIdx.every((pi, k) => {
+            const nextPi = k + 1 < priceIdx.length ? priceIdx[k + 1] : tokens.length;
+            return nextPi > pi + 1;
+          });
+          if (startsWithPrice && allHaveNameAfter) {
+            for (let k = 0; k < priceIdx.length; k++) {
+              const pi = priceIdx[k];
+              const nextPi = k + 1 < priceIdx.length ? priceIdx[k + 1] : tokens.length;
+              const name = tokens.slice(pi + 1, nextPi).join(' ');
+              const m = tokens[pi].match(PRICE_TOK_RE);
+              pushItem(name, m[1], m[2] ? Number(m[2]) : 1);
+            }
+            continue;
+          }
+        }
+
+        const trailingMatch = part.match(/^(.+?)\s*[:：\-]?\s*\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?\s*元?$/i);
         if (trailingMatch && !/^\d+$/.test(trailingMatch[1].trim())) {
-          pushItem(trailingMatch[1], trailingMatch[2]);
+          pushItem(trailingMatch[1], trailingMatch[2], trailingMatch[3] ? Number(trailingMatch[3]) : 1);
           continue;
         }
-        const leadingMatch = part.match(/^\$?(?:NT\$?)?(\d+(?:\.\d+)?)\s*元?\s+(.+)$/i);
+        const leadingMatch = part.match(/^\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?\s*元?\s+(.+)$/i);
         if (leadingMatch) {
-          pushItem(leadingMatch[2], leadingMatch[1]);
+          pushItem(leadingMatch[3], leadingMatch[1], leadingMatch[2] ? Number(leadingMatch[2]) : 1);
           continue;
         }
         // Fallback: extract any numeric tokens from the segment
-        const numMatches = part.match(/\d+(?:\.\d+)?/g);
+        const numMatches = part.match(/\d+(?:\.\d+)?(?:[*xX×]\d{1,2})?/g);
         if (numMatches && numMatches.length === 1) {
+          const m = numMatches[0].match(/^(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?$/);
           const name = part.replace(numMatches[0], '').replace(/[$元]|NT\$/gi, '');
-          pushItem(name, numMatches[0]);
+          pushItem(name, m[1], m[2] ? Number(m[2]) : 1);
         } else if (numMatches) {
-          for (const tok of numMatches) pushItem('', tok);
+          for (const tok of numMatches) {
+            const m = tok.match(/^(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?$/);
+            pushItem('', m[1], m[2] ? Number(m[2]) : 1);
+          }
         }
       }
     }
@@ -153,7 +209,7 @@
 
   function calcShipping(subtotal, discount, shipping) {
     if (!shipping || shipping.fee <= 0) return 0;
-    if (shipping.freeThreshold <= 0) return shipping.fee;
+    if (shipping.freeThreshold <= 0) return 0;
     const base = shipping.checkAfterDiscount ? (subtotal - discount) : subtotal;
     return base >= shipping.freeThreshold ? 0 : shipping.fee;
   }
@@ -645,8 +701,26 @@
     // 1. Free shipping gap hint.
     if (shipping.fee > 0 && shipping.freeThreshold > 0 && order.shipping > 0) {
       const base = shipping.checkAfterDiscount ? (order.subtotal - order.discount) : order.subtotal;
-      const gap = shipping.freeThreshold - base;
-      if (gap > 0) {
+      const rawGap = shipping.freeThreshold - base;
+      if (rawGap > 0) {
+        let gap = rawGap;
+        if (shipping.checkAfterDiscount && order.coupon && order.coupon.type === 'percent') {
+          const c = order.coupon;
+          const cap = c.cap > 0 ? c.cap : Infinity;
+          const meets = extra => {
+            const sub = order.subtotal + extra;
+            return (sub - calcDiscount(sub, c)) >= shipping.freeThreshold;
+          };
+          // Estimate minimum extra spend accounting for percentage discount and optional cap.
+          let est = Math.ceil(rawGap / Math.max(0.01, 1 - c.value / 100));
+          if (cap < Infinity) {
+            const capExtra = Math.max(1, shipping.freeThreshold + cap - order.subtotal);
+            est = Math.min(est, capExtra);
+          }
+          gap = Math.max(1, est);
+          while (gap > 1 && meets(gap - 1)) gap -= 1;
+          while (!meets(gap) && gap < MAX_PRICE) gap += 1;
+        }
         hints.push({
           kind: 'shipping',
           gap,
@@ -664,10 +738,9 @@
       seen.add(c.signature);
       const gap = c.minSpend - order.subtotal;
       if (gap <= 0) continue;
-      // Hypothetical discount if user adds `gap` dollars to reach c.minSpend
-      const projectedSub = c.minSpend;
-      const projectedDisc = calcDiscount(projectedSub, c);
-      const netGain = projectedDisc - order.discount;
+      // Hypothetical net savings (discount + shipping change) if user adds `gap` to reach c.minSpend.
+      const projectedMetrics = orderMetrics(c.minSpend, c, shipping);
+      const netGain = (projectedMetrics.discount - order.discount) + (order.shipping - projectedMetrics.shipping);
       if (netGain > 0) {
         cHints.push({
           kind: 'coupon',

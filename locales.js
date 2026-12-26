@@ -99,7 +99,16 @@ const messages = {
     "reloadBtn": "Reload",
     "resetDataBtn": "Reset data",
     "toggleCoupon": "Toggle coupon",
-    "itemCountUnit": "items"
+    "itemCountUnit": "items",
+    "inputModeSingle": "Single item",
+    "inputModeBulk": "Batch paste",
+    "freeThresholdZeroHint": "0 = free shipping",
+    "sampleLoadedToast": "Double 11 demo loaded. Tap Undo to restore.",
+    "viewPlanBtn": "View plan ↓",
+    "mobileBarSummary": "Pay {pay} · Save {saved}",
+    "maxItemsToast": "Up to 80 items supported",
+    "maxQtyToast": "Max 10 per coupon",
+    "editPriceHint": "Tap price to edit"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -155,7 +164,7 @@ const messages = {
     "couponTypePercent": "滿額打折",
     "minSpendLabel": "滿",
     "valueAmountLabel": "折（元）",
-    "valuePercentLabel": "折扣 %（10=9折）",
+    "valuePercentLabel": "折數（如 9 或 85）",
     "capLabel": "折抵上限（選填）",
     "qtyLabel": "張數",
     "addCoupon": "加入折價券",
@@ -192,14 +201,23 @@ const messages = {
     "invalidCouponToast": "請輸入有效的門檻與折扣",
     "parsedToast": "已加入 {n} 件商品",
     "helpIntro": "只要 **3 步**：貼上商品金額、勾選現有折價券與免運門檻，瀏覽器立刻算出最省的拆單組合。資料只留在本機，零上傳。",
-    "helpAlgo": "**14 件以內**採精確動態規劃保證最省解；**超過 14 件**自動切換高效啟發式演算法不卡頓。百分比折扣無條件捨去至整數元，保守估算。",
+    "helpAlgo": "**14 件以內**採精確動態規劃保證最省解；**超過 14 件**自動切換高效啟發式演算法不卡頓。預設所有券皆適用於購物車任意商品、每單限用 1 張券；百分比折扣無條件捨去至整數元。",
     "helpPrefs": "計算偏好設定",
     "helpPrivacy": "分享試算連結僅將資料寫入網址 `#` 片段，**不會傳送到任何伺服器**，離線單檔亦可完整試算。",
     "errorRecovery": "發生未預期的錯誤，可重新載入或重設本機暫存資料。",
     "reloadBtn": "重新載入",
     "resetDataBtn": "重設資料",
     "toggleCoupon": "啟用或停用此券",
-    "itemCountUnit": "件"
+    "itemCountUnit": "件",
+    "inputModeSingle": "單筆新增",
+    "inputModeBulk": "批次貼上",
+    "freeThresholdZeroHint": "設為 0 即免運",
+    "sampleLoadedToast": "已載入雙 11 範例，點「復原」可還原",
+    "viewPlanBtn": "看方案 ↓",
+    "mobileBarSummary": "實付 {pay} · 省 {saved}",
+    "maxItemsToast": "最多支援 80 件商品",
+    "maxQtyToast": "同款折價券最多 10 張",
+    "editPriceHint": "點擊金額可修改"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -255,7 +273,7 @@ const messages = {
     "couponTypePercent": "满折",
     "minSpendLabel": "满",
     "valueAmountLabel": "减",
-    "valuePercentLabel": "折扣%（10=9折）",
+    "valuePercentLabel": "折数（如 9 或 85）",
     "capLabel": "封顶（选填）",
     "qtyLabel": "张数",
     "addCoupon": "添加优惠券",
@@ -292,14 +310,23 @@ const messages = {
     "invalidCouponToast": "请输入有效的门槛与折扣",
     "parsedToast": "已添加 {n} 件商品",
     "helpIntro": "只需 3 步：粘贴商品金额、选择优惠券与包邮门槛，即可在本地算出最省拆单方案。",
-    "helpAlgo": "14 件以内采用精确动态规划保证最优解；超过 14 件自动启用高效启发式算法。折扣金额向下取整。",
+    "helpAlgo": "**14 件以内**采用精确动态规划保证最省解；**超过 14 件**自动切换高效启发式算法不卡顿。默认所有券适用于购物车任意商品、每单限用 1 张券；百分比折扣向下取整。",
     "helpPrefs": "计算偏好设置",
     "helpPrivacy": "分享链接仅保存在网址 # 片段中，不会上传到任何服务器。",
     "errorRecovery": "发生意外错误，可重新加载或重置本地数据。",
     "reloadBtn": "重新加载",
     "resetDataBtn": "重置数据",
     "toggleCoupon": "启用或停用此券",
-    "itemCountUnit": "件"
+    "itemCountUnit": "件",
+    "inputModeSingle": "单笔添加",
+    "inputModeBulk": "批量粘贴",
+    "freeThresholdZeroHint": "设为 0 即包邮",
+    "sampleLoadedToast": "已载入双 11 示例，点“撤销”可还原",
+    "viewPlanBtn": "看方案 ↓",
+    "mobileBarSummary": "实付 {pay} · 省 {saved}",
+    "maxItemsToast": "最多支持 80 件商品",
+    "maxQtyToast": "同款优惠券最多 10 张",
+    "editPriceHint": "点击金额可修改"
   },
   "ja": {
     "name": "日本語",
@@ -399,7 +426,16 @@ const messages = {
     "reloadBtn": "再読み込み",
     "resetDataBtn": "リセット",
     "toggleCoupon": "有効/無効切替",
-    "itemCountUnit": "点"
+    "itemCountUnit": "点",
+    "inputModeSingle": "1件ずつ追加",
+    "inputModeBulk": "まとめて貼付",
+    "freeThresholdZeroHint": "0 = 送料無料",
+    "sampleLoadedToast": "サンプルを読み込みました。元に戻せます",
+    "viewPlanBtn": "結果を見る ↓",
+    "mobileBarSummary": "支払 {pay}・お得 {saved}",
+    "maxItemsToast": "商品は最大80件までです",
+    "maxQtyToast": "同じクーポンは最大10枚まで",
+    "editPriceHint": "価格をタップして編集"
   },
   "ko": {
     "name": "한국어",
@@ -499,7 +535,16 @@ const messages = {
     "reloadBtn": "새로고침",
     "resetDataBtn": "초기화",
     "toggleCoupon": "쿠폰 사용 전환",
-    "itemCountUnit": "개"
+    "itemCountUnit": "개",
+    "inputModeSingle": "개별 추가",
+    "inputModeBulk": "일괄 붙여넣기",
+    "freeThresholdZeroHint": "0 = 무료배송",
+    "sampleLoadedToast": "예시를 불러왔습니다. 되돌릴 수 있습니다",
+    "viewPlanBtn": "결과 보기 ↓",
+    "mobileBarSummary": "결제 {pay} · 절약 {saved}",
+    "maxItemsToast": "최대 80개 상품까지 지원",
+    "maxQtyToast": "동일 쿠폰은 최대 10장",
+    "editPriceHint": "가격을 눌러 수정"
   },
   "es": {
     "name": "Español",
@@ -599,7 +644,16 @@ const messages = {
     "reloadBtn": "Recargar",
     "resetDataBtn": "Reiniciar",
     "toggleCoupon": "Activar/desactivar cupón",
-    "itemCountUnit": "uds"
+    "itemCountUnit": "uds",
+    "inputModeSingle": "Uno a uno",
+    "inputModeBulk": "Pegar lote",
+    "freeThresholdZeroHint": "0 = envío gratis",
+    "sampleLoadedToast": "Ejemplo cargado. Pulsa Deshacer para restaurar.",
+    "viewPlanBtn": "Ver plan ↓",
+    "mobileBarSummary": "Pagar {pay} · Ahorro {saved}",
+    "maxItemsToast": "Máximo 80 artículos",
+    "maxQtyToast": "Máximo 10 por cupón",
+    "editPriceHint": "Toca el precio para editar"
   },
   "pt": {
     "name": "Português",
@@ -699,7 +753,16 @@ const messages = {
     "reloadBtn": "Recarregar",
     "resetDataBtn": "Redefinir",
     "toggleCoupon": "Ativar/desativar",
-    "itemCountUnit": "itens"
+    "itemCountUnit": "itens",
+    "inputModeSingle": "Item único",
+    "inputModeBulk": "Colar lote",
+    "freeThresholdZeroHint": "0 = frete grátis",
+    "sampleLoadedToast": "Exemplo carregado. Toque em Desfazer para restaurar.",
+    "viewPlanBtn": "Ver plano ↓",
+    "mobileBarSummary": "Pagar {pay} · Econ. {saved}",
+    "maxItemsToast": "Máximo de 80 itens",
+    "maxQtyToast": "Máximo de 10 por cupom",
+    "editPriceHint": "Toque no preço para editar"
   },
   "fr": {
     "name": "Français",
@@ -799,7 +862,16 @@ const messages = {
     "reloadBtn": "Recharger",
     "resetDataBtn": "Réinitialiser",
     "toggleCoupon": "Activer/désactiver",
-    "itemCountUnit": "art."
+    "itemCountUnit": "art.",
+    "inputModeSingle": "Un article",
+    "inputModeBulk": "Coller lot",
+    "freeThresholdZeroHint": "0 = livraison gratuite",
+    "sampleLoadedToast": "Exemple chargé. Touchez Annuler pour restaurer.",
+    "viewPlanBtn": "Voir plan ↓",
+    "mobileBarSummary": "Total {pay} · Écon. {saved}",
+    "maxItemsToast": "80 articles maximum",
+    "maxQtyToast": "10 max par coupon",
+    "editPriceHint": "Touchez le prix pour modifier"
   },
   "de": {
     "name": "Deutsch",
@@ -899,7 +971,16 @@ const messages = {
     "reloadBtn": "Neu laden",
     "resetDataBtn": "Zurücksetzen",
     "toggleCoupon": "Gutschein umschalten",
-    "itemCountUnit": "Stk."
+    "itemCountUnit": "Stk.",
+    "inputModeSingle": "Einzeln",
+    "inputModeBulk": "Mehrere einfügen",
+    "freeThresholdZeroHint": "0 = versandfrei",
+    "sampleLoadedToast": "Beispiel geladen. Rückgängig zum Wiederherstellen.",
+    "viewPlanBtn": "Plan ansehen ↓",
+    "mobileBarSummary": "Summe {pay} · Gespart {saved}",
+    "maxItemsToast": "Maximal 80 Artikel",
+    "maxQtyToast": "Maximal 10 pro Gutschein",
+    "editPriceHint": "Preis zum Bearbeiten tippen"
   },
   "it": {
     "name": "Italiano",
@@ -999,7 +1080,16 @@ const messages = {
     "reloadBtn": "Ricarica",
     "resetDataBtn": "Reimposta",
     "toggleCoupon": "Attiva/disattiva",
-    "itemCountUnit": "pz"
+    "itemCountUnit": "pz",
+    "inputModeSingle": "Singolo",
+    "inputModeBulk": "Incolla blocco",
+    "freeThresholdZeroHint": "0 = spedizione gratis",
+    "sampleLoadedToast": "Esempio caricato. Tocca Annulla per ripristinare.",
+    "viewPlanBtn": "Vedi piano ↓",
+    "mobileBarSummary": "Totale {pay} · Risp. {saved}",
+    "maxItemsToast": "Massimo 80 articoli",
+    "maxQtyToast": "Massimo 10 per coupon",
+    "editPriceHint": "Tocca il prezzo per modificare"
   },
   "ru": {
     "name": "Русский",
@@ -1099,7 +1189,16 @@ const messages = {
     "reloadBtn": "Перезагрузить",
     "resetDataBtn": "Сбросить",
     "toggleCoupon": "Вкл/выкл купон",
-    "itemCountUnit": "шт."
+    "itemCountUnit": "шт.",
+    "inputModeSingle": "По одному",
+    "inputModeBulk": "Списком",
+    "freeThresholdZeroHint": "0 = бесплатно",
+    "sampleLoadedToast": "Пример загружен. Нажмите Отменить для возврата.",
+    "viewPlanBtn": "К плану ↓",
+    "mobileBarSummary": "Итого {pay} · Выгода {saved}",
+    "maxItemsToast": "Максимум 80 товаров",
+    "maxQtyToast": "Максимум 10 на купон",
+    "editPriceHint": "Нажмите на цену для правки"
   },
   "tr": {
     "name": "Türkçe",
@@ -1199,7 +1298,16 @@ const messages = {
     "reloadBtn": "Yenile",
     "resetDataBtn": "Sıfırla",
     "toggleCoupon": "Kuponu aç/kapat",
-    "itemCountUnit": "ürün"
+    "itemCountUnit": "ürün",
+    "inputModeSingle": "Tek tek",
+    "inputModeBulk": "Toplu yapıştır",
+    "freeThresholdZeroHint": "0 = ücretsiz kargo",
+    "sampleLoadedToast": "Örnek yüklendi. Geri almak için dokunun.",
+    "viewPlanBtn": "Planı gör ↓",
+    "mobileBarSummary": "Toplam {pay} · Kâr {saved}",
+    "maxItemsToast": "En fazla 80 ürün",
+    "maxQtyToast": "Kupon başına en fazla 10",
+    "editPriceHint": "Düzenlemek için fiyata dokun"
   },
   "ar": {
     "name": "العربية",
@@ -1299,7 +1407,16 @@ const messages = {
     "reloadBtn": "إعادة تحميل",
     "resetDataBtn": "إعادة تعيين",
     "toggleCoupon": "تفعيل/تعطيل القسيمة",
-    "itemCountUnit": "منتج"
+    "itemCountUnit": "منتج",
+    "inputModeSingle": "عنصر واحد",
+    "inputModeBulk": "لصق جماعي",
+    "freeThresholdZeroHint": "0 = شحن مجاني",
+    "sampleLoadedToast": "تم تحميل المثال. اضغط تراجع للاستعادة.",
+    "viewPlanBtn": "عرض الخطة ↓",
+    "mobileBarSummary": "الدفع {pay} · توفير {saved}",
+    "maxItemsToast": "الحد الأقصى 80 عنصرًا",
+    "maxQtyToast": "الحد الأقصى 10 لكل قسيمة",
+    "editPriceHint": "اضغط على السعر للتعديل"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1399,7 +1516,16 @@ const messages = {
     "reloadBtn": "रीलोड",
     "resetDataBtn": "रीसेट",
     "toggleCoupon": "कूपन बदलें",
-    "itemCountUnit": "आइटम"
+    "itemCountUnit": "आइटम",
+    "inputModeSingle": "एक आइटम",
+    "inputModeBulk": "बैच पेस्ट",
+    "freeThresholdZeroHint": "0 = मुफ्त शिपिंग",
+    "sampleLoadedToast": "डेमो लोड हुआ। पूर्ववत करने के लिए टैप करें।",
+    "viewPlanBtn": "योजना देखें ↓",
+    "mobileBarSummary": "कुल {pay} · बचत {saved}",
+    "maxItemsToast": "अधिकतम 80 आइटम समर्थित",
+    "maxQtyToast": "प्रति कूपन अधिकतम 10",
+    "editPriceHint": "कीमत बदलने के लिए टैप करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1499,7 +1625,16 @@ const messages = {
     "reloadBtn": "রিলোড",
     "resetDataBtn": "রিসেট",
     "toggleCoupon": "কুপন চালু/বন্ধ",
-    "itemCountUnit": "টি"
+    "itemCountUnit": "টি",
+    "inputModeSingle": "একটি আইটেম",
+    "inputModeBulk": "একসাথে পেস্ট",
+    "freeThresholdZeroHint": "0 = ফ্রি ডেলিভারি",
+    "sampleLoadedToast": "ডেমো লোড হয়েছে। পূর্বাবস্থায় ফেরাতে ট্যাপ করুন।",
+    "viewPlanBtn": "পরিকল্পনা ↓",
+    "mobileBarSummary": "মোট {pay} · সাশ্রয় {saved}",
+    "maxItemsToast": "সর্বোচ্চ ৮০টি আইটেম সমর্থিত",
+    "maxQtyToast": "প্রতি কুপনে সর্বোচ্চ ১০টি",
+    "editPriceHint": "দাম সম্পাদনা করতে ট্যাপ করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1599,7 +1734,16 @@ const messages = {
     "reloadBtn": "Muat ulang",
     "resetDataBtn": "Reset",
     "toggleCoupon": "Aktif/nonaktif voucher",
-    "itemCountUnit": "item"
+    "itemCountUnit": "item",
+    "inputModeSingle": "Satu item",
+    "inputModeBulk": "Tempel massal",
+    "freeThresholdZeroHint": "0 = gratis ongkir",
+    "sampleLoadedToast": "Contoh dimuat. Ketuk Urungkan untuk memulihkan.",
+    "viewPlanBtn": "Lihat hasil ↓",
+    "mobileBarSummary": "Bayar {pay} · Hemat {saved}",
+    "maxItemsToast": "Maksimal 80 item",
+    "maxQtyToast": "Maksimal 10 per kupon",
+    "editPriceHint": "Ketuk harga untuk ubah"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1699,7 +1843,16 @@ const messages = {
     "reloadBtn": "Tải lại",
     "resetDataBtn": "Đặt lại",
     "toggleCoupon": "Bật/tắt mã",
-    "itemCountUnit": "món"
+    "itemCountUnit": "món",
+    "inputModeSingle": "Từng món",
+    "inputModeBulk": "Dán hàng loạt",
+    "freeThresholdZeroHint": "0 = miễn phí ship",
+    "sampleLoadedToast": "Đã tải mẫu. Chạm Hoàn tác để khôi phục.",
+    "viewPlanBtn": "Xem phương án ↓",
+    "mobileBarSummary": "Trả {pay} · Giảm {saved}",
+    "maxItemsToast": "Tối đa 80 sản phẩm",
+    "maxQtyToast": "Tối đa 10 mỗi mã",
+    "editPriceHint": "Chạm vào giá để sửa"
   },
   "th": {
     "name": "ไทย",
@@ -1799,7 +1952,16 @@ const messages = {
     "reloadBtn": "โหลดใหม่",
     "resetDataBtn": "รีเซ็ต",
     "toggleCoupon": "เปิด/ปิดคูปอง",
-    "itemCountUnit": "ชิ้น"
+    "itemCountUnit": "ชิ้น",
+    "inputModeSingle": "เพิ่มทีละชิ้น",
+    "inputModeBulk": "วางหลายรายการ",
+    "freeThresholdZeroHint": "0 = ส่งฟรี",
+    "sampleLoadedToast": "โหลดตัวอย่างแล้ว กดเลิกทำเพื่อกู้คืน",
+    "viewPlanBtn": "ดูแผน ↓",
+    "mobileBarSummary": "จ่าย {pay} · ประหยัด {saved}",
+    "maxItemsToast": "รองรับสูงสุด 80 ชิ้น",
+    "maxQtyToast": "สูงสุด 10 ใบต่อคูปอง",
+    "editPriceHint": "แตะราคาเพื่อแก้ไข"
   }
 };
 

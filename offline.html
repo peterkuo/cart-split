@@ -1245,7 +1245,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1421,7 +1421,8 @@ const messages = {
     "activeCouponsTitle": "現有折價券",
     "noCoupons": "尚未選券，目前僅依免運門檻計算。",
     "couponRuleAmount": "滿 {min} 折 {val}",
-    "couponRulePercent": "滿 {min} 打 {fold} 折",
+    "couponRulePercent": "滿 {min} 省 {pct}%",
+    "couponRulePercentFold": "滿 {min} 打 {fold} 折",
     "couponRuleCap": "（上限 {cap}）",
     "resultPayable": "總實付",
     "resultSaved": "總共省下",
@@ -1530,7 +1531,8 @@ const messages = {
     "activeCouponsTitle": "现有优惠券",
     "noCoupons": "尚未选券，当前仅按包邮门槛计算。",
     "couponRuleAmount": "满 {min} 减 {val}",
-    "couponRulePercent": "满 {min} 打 {fold} 折",
+    "couponRulePercent": "满 {min} 省 {pct}%",
+    "couponRulePercentFold": "满 {min} 打 {fold} 折",
     "couponRuleCap": "（封顶 {cap}）",
     "resultPayable": "总实付",
     "resultSaved": "共节省",
@@ -4282,7 +4284,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     if (!coupon) return t.noCouponUsed;
     let base = '';
     if (coupon.type === 'percent') {
-      base = fmt(t.couponRulePercent, {
+      const tpl = isFoldLocale() && t.couponRulePercentFold ? t.couponRulePercentFold : t.couponRulePercent;
+      base = fmt(tpl, {
         min: money(coupon.minSpend),
         pct: coupon.value,
         fold: formatFold(coupon.value)

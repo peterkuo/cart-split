@@ -101,7 +101,8 @@
     if (!coupon) return t.noCouponUsed;
     let base = '';
     if (coupon.type === 'percent') {
-      base = fmt(t.couponRulePercent, {
+      const tpl = isFoldLocale() && t.couponRulePercentFold ? t.couponRulePercentFold : t.couponRulePercent;
+      base = fmt(tpl, {
         min: money(coupon.minSpend),
         pct: coupon.value,
         fold: formatFold(coupon.value)

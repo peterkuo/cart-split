@@ -12,16 +12,18 @@
 - 不適用項目：無實物模仿參考（R022 不適用）、無 Siri 捷徑（R035/R038 不適用）、無音訊防休眠（R020 不適用）。
 
 ## 檔案分工、資料保存、版本與快取機制
-- 核心檔案：`index.html`、`style.css`、`solver.js`（純演算與解析，零 DOM）、`app.js`、`locales.js`、`version.js`（`v002`）、`versions.js`、`site.js`、`download.js`、`sw.js`、`manifest.webmanifest`、`offline.html`。
+- 核心檔案：`index.html`、`style.css`、`solver.js`（純演算與解析，零 DOM）、`app.js`、`locales.js`、`version.js`（`v003`）、`versions.js`、`site.js`、`download.js`、`sw.js`、`manifest.webmanifest`、`offline.html`。
 - 資料保存：`localStorage` 鍵 `cart-split.language`、`cart-split.state`（含 `schemaVersion: 1`，損毀自動降級，外包 `try/catch`）。
 - 快取隔離：`sw.js` 區分 `browser` 與 `manual`（獨立安裝版僅於「？」手動按檢查更新並安裝）。
-- 歷史版本：`history/index.json`（首版空陣列 `[]`），`tools/blocked-versions.json`（`[]`）。
+- 歷史版本：`history/index.json`（已封存 `v002`），`tools/blocked-versions.json`（`[]`）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
 - `node tools/prepare-preview.mjs` 建置 `offline.html`（內嵌 CSS、JS、LICENSE，零 `href=`/`src=`、零外部 CDN）。
 - 圖示由 `tools/icons.mjs` 原創繪製；內嵌 SVG 皆為原創線條圖示；MIT 授權詳見 `LICENSE` 與 `docs/RIGHTS.md`。
 
 ## 本次更新的通用偏好與範本同步狀態
+- 2026-12-27（`v003 · Beta`，Wave 3 底線修繕）：
+  - `locales.js` 與 `app.js`：修正 `zh-TW`/`zh-CN` `couponRulePercent` 佔位符不一致（基準 `[{min}, {pct}]` 對齊，中文折數文案移至 `couponRulePercentFold` 並由 `isFoldLocale()` 選用，保留「滿 X 打 Y 折」自然顯示），封存 `v002`（`dfb08a0`）並重建 `offline.html`。`verify.mjs` 21/21 PASS、`stability-lint` 0 error、`stability-smoke` 8/8 gates PASS。
 - 2026-12-26（`v002 · Beta`）：依 `docs/REVIEW.md` 完成 Top 3 高槓桿升級與關鍵 Bug 修繕（並對齊 R098 Top Layer Toast、R099 破壞性操作 Undo、R100 手機首屏與 44px 熱區）：
   - **關鍵 Bug 與演算修正（`solver.js`）**：修正「滿額免運 = 0」為 0 元免運並加註提示；修正折抵後百分比折扣的免運湊單差額計算（含上限與無條件捨去精確求解）及升級券淨省額計入運費變化；補強 `parseBulkItems()` 支援單行多組「品名 金額」與 `*N`/`xN`/`×N` 數量展開。
   - **手機首屏與防誤觸（`index.html`、`style.css`、`app.js`）**：行動視圖（`<=860px`）新增置底浮動結果條 `#mobileResultBar`（即時顯示實付／省下與一鍵捲至方案）；「雙 11 範例」與「清空」皆先備份完整狀態並提供 Top Layer Toast 內嵌「復原」按鈕。

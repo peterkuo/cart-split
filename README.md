@@ -6,9 +6,9 @@ A minimalist, offline-first order-splitting optimizer for combining multiple min
 
 ## Features
 
-1. **Fast cart entry**: Paste multiple prices at once (spaces, commas, or newlines) or `Item Name Price` lines, plus quick single-item entry and a one-tap **Double 11 demo**.
+1. **Fast cart entry**: Paste multiple prices at once (spaces, commas, or newlines) or `Item Name Price` lines, plus quick single-item entry and a one-tap **Double 11 demo**. In a plain list, `550,250` means two prices. Enter a single grouped price as `1250`, `$1,250` or `Headphones 1,250`.
 2. **Coupons & free shipping**: Quick Taiwan e-commerce presets (`999 - 100`, `1500 · 10% off`, `2000 - 250`, `3000 - 400`, `1000 · 15% off`), custom amount/percent coupons with optional discount cap and quantity, and configurable shipping fee / free-shipping threshold.
-3. **Optimal split plan**: Up to **14 items** (and ≤ 10 coupon slots) use exact dynamic programming for a guaranteed global minimum payable total; larger carts automatically switch to a deterministic multi-start heuristic with local search so the UI stays responsive. Also shows savings versus a single order and “add $X more” hints for free shipping or unused coupons.
+3. **Optimal split plan**: Up to **14 items** use exact dynamic programming for a guaranteed global minimum payable total; larger carts automatically switch to a deterministic multi-start heuristic with local search so the UI stays responsive. Also shows savings versus a single order and “add $X more” hints for free shipping or unused coupons.
 4. **Export & share**: Copy a clean text checklist, download `cart-split-plan.txt`, or share a `#state=` URL fragment that restores the calculation completely client-side.
 
 ## Privacy & page views

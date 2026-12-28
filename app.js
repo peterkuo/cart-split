@@ -456,7 +456,7 @@
     const list = el('itemList');
     list.replaceChildren();
     const total = state.items.reduce((s, it) => s + it.price, 0);
-    el('cartSummary').textContent = fmt(t.cartSummary, { n: state.items.length, total: money(total) });
+    el('cartSummary').textContent = fmt(currentLang() === 'en' && state.items.length === 1 ? t.cartSummary.replace('items', 'item') : t.cartSummary, { n: state.items.length, total: money(total) });
     el('emptyCartHint').hidden = state.items.length > 0;
     el('undoClear').hidden = !undoBackup;
     el('clearItems').disabled = state.items.length === 0;
@@ -871,7 +871,7 @@
       return;
     }
     const room = Solver.MAX_ITEMS - state.items.length;
-    if (room <= 0) {
+    if (room < parsed.length) {
       showToast(tr().maxItemsToast);
       return;
     }
@@ -880,7 +880,7 @@
     el('bulkInput').value = '';
     undoBackup = null;
     commit();
-    showToast(fmt(tr().parsedToast, { n: toAdd.length }));
+    showToast(fmt(currentLang() === 'en' && toAdd.length === 1 ? tr().parsedToast.replace('items', 'item') : tr().parsedToast, { n: toAdd.length }));
   };
 
   el('singleItemForm').onsubmit = event => {

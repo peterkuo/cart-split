@@ -1000,3 +1000,8 @@ dialog #language { width: auto; max-width: 100%; min-height: 44px; margin: 8px 0
 .toast[popover]:not(:popover-open) { display: none; }
 #storageConflict { max-width: min(90vw, 32rem); overflow-wrap: anywhere; }
 #storageConflict button { width: 100%; min-height: 44px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 370px) {
+  #singleItemForm { grid-template-columns: minmax(0, 1fr) auto; }
+  #itemName { grid-column: 1 / -1; }
+  #singleItemForm button { grid-column: auto; }
+}

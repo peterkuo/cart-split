@@ -1014,6 +1014,11 @@ dialog #language { width: auto; max-width: 100%; min-height: 44px; margin: 8px 0
 .toast[popover]:not(:popover-open) { display: none; }
 #storageConflict { max-width: min(90vw, 32rem); overflow-wrap: anywhere; }
 #storageConflict button { width: 100%; min-height: 44px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 370px) {
+  #singleItemForm { grid-template-columns: minmax(0, 1fr) auto; }
+  #itemName { grid-column: 1 / -1; }
+  #singleItemForm button { grid-column: auto; }
+}
 </style>
 </head>
 <body>
@@ -3298,7 +3303,6 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   const EXACT_LIMIT = 14;
   const MAX_ITEMS = 80;
   const MAX_PRICE = 10000000;
-  const MAX_COUPON_SLOTS_EXACT = 10;
 
   // Deterministic PRNG (Mulberry32) for reproducible heuristic multi-start runs.
   function mulberry32(seed) {
@@ -3398,23 +3402,27 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const PRICE_TOK_RE = /^\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?元?$/i;
 
     for (const line of lines) {
-      // Normalize thousands commas (e.g. "1,290" -> "1290") and spaces around multiplier (e.g. "250 * 2" -> "250*2")
-      const normalizedNums = line
-        .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
-        .replace(/(\d+(?:\.\d+)?)\s*([*xX×])\s*(\d{1,2})(?=\s|$|,|元)/g, '$1$2$3');
-
-      // Case 1: line is purely numbers / price*qty tokens separated by whitespace or commas
-      const pureTokens = normalizedNums.split(/[\s,]+/).filter(Boolean);
-      const allNumeric = pureTokens.length > 0 && pureTokens.every(tok => PRICE_TOK_RE.test(tok));
-      if (allNumeric) {
+      // Unlabelled prices accept arbitrary runs of commas and whitespace.
+      // Recognise thousands groups before splitting only when they carry a
+      // currency marker, zero group, or are a separate grouped token after
+      // comma + whitespace (the original spreadsheet paste format).
+      const numeric = line.replace(/，/g, ',')
+        .replace(/(\d)\s*([*xX×])\s*(\d)/g, '$1$2$3')
+        .replace(/(?:NT\$?|\$)\s*\d{1,3}(?:,\d{3})(?:,\d{3}(?!,\d{3}))?|\b\d{1,3}(?:,\d{3})+元/gi, s => s.replace(/[,\s]/g, ''))
+        .replace(/,\s+(\d{1,2}),(\d{3})(?=\s|$)/g, ', $1$2')
+        .replace(/(\d),000(?=\s|,|$)/g, '$1000');
+      const pureTokens = numeric.split(/[\s,]+/).filter(Boolean);
+      if (pureTokens.length && pureTokens.every(tok => PRICE_TOK_RE.test(tok))) {
         for (const tok of pureTokens) {
           const m = tok.match(PRICE_TOK_RE);
-          pushItem('', m[1], m[2] ? Number(m[2]) : 1);
+          const qty = m[2] ? Number(m[2]) : 1;
+          if (qty < 1 || qty > 20 || results.length + qty > MAX_ITEMS || !pushItem('', m[1], qty)) return [];
         }
         continue;
       }
 
       // Case 2: comma-separated segments each possibly containing one or more "name price" pairs
+      const normalizedNums = numeric.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
       const commaParts = normalizedNums.split(',').map(s => s.trim()).filter(Boolean);
       for (const part of commaParts) {
         // Case 2a: single line with multiple alternating "name price" pairs (e.g. "耳機 1290 滑鼠 890")
@@ -3551,15 +3559,46 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const fullMask = totalMasks - 1;
 
     // Precompute subset sums in O(2^n).
+    const size = new Uint8Array(totalMasks);
     const sums = new Int32Array(totalMasks);
     for (let mask = 1; mask < totalMasks; mask++) {
       const lsb = mask & -mask;
       const bit = 31 - Math.clz32(lsb);
       sums[mask] = sums[mask ^ lsb] + items[bit].price;
+      size[mask] = size[mask ^ lsb] + 1;
     }
 
     // Filter out coupons whose minSpend exceeds the whole cart (they can never apply).
     const usable = slots.filter(c => c.minSpend <= sums[fullMask]);
+    // An order with k items leaves at most n-k other orders. Among the best
+    // n-k+1 eligible slots for this order, at least one must remain available.
+    // Rank by payable (including shipping), then discount, then stable slot.
+    // Replacing a lower-ranked slot preserves or improves all tie breakers.
+    const candidates = usable.map(() => []);
+    const ranks = new Map();
+    for (let sub = 1; sub < totalMasks && usable.length; sub++) {
+      const subtotal = sums[sub];
+      let ranked = ranks.get(subtotal);
+      if (!ranked) {
+        ranked = [];
+        for (let i = 0; i < usable.length; i++) {
+          const coupon = usable[i];
+          if (coupon.minSpend > subtotal) continue;
+          const discount = calcDiscount(subtotal, coupon);
+          if (!discount) continue;
+          const cost = subtotal - discount + calcShipping(subtotal, discount, shipping);
+          // A coupon that increases cost can always be omitted.
+          if (cost > subtotal + calcShipping(subtotal, 0, shipping)) continue;
+          ranked.push({ i, cost, discount });
+        }
+        ranked.sort((a,b) => a.cost - b.cost || b.discount - a.discount || a.i - b.i);
+        ranked.length = Math.min(n, ranked.length);
+        ranks.set(subtotal, ranked);
+      }
+      for (let i = 0; i < Math.min(ranked.length, n - size[sub] + 1); i++) {
+        candidates[ranked[i].i].push(sub);
+      }
+    }
 
     const INF = 0x3fffffff;
     const dpCost = new Int32Array(totalMasks).fill(INF);
@@ -3571,6 +3610,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const layers = [];
 
     for (let ci = 0; ci < usable.length; ci++) {
+      if (!candidates[ci].length) continue;
       const coupon = usable[ci];
       const nextCost = new Int32Array(dpCost);
       const nextOrders = new Int16Array(dpOrders);
@@ -3578,49 +3618,27 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       const chosenSub = new Int32Array(totalMasks).fill(0);
       let anyImproved = false;
 
-      // Only masks with sum >= minSpend can accept this coupon.
-      for (let mask = 1; mask < totalMasks; mask++) {
-        if (sums[mask] < coupon.minSpend) continue;
-        // Iterate submasks of mask that meet coupon.minSpend.
-        // Fast pruning: iterate sub descending, skip if sums[sub] < minSpend or prev unreachable.
-        let bestC = nextCost[mask];
-        let bestO = nextOrders[mask];
-        let bestD = nextDisc[mask];
-        let bestS = 0;
-
-        for (let sub = mask; sub > 0; sub = (sub - 1) & mask) {
-          const prev = mask ^ sub;
-          const prevCost = dpCost[prev];
-          if (prevCost >= INF) continue;
-          const subSum = sums[sub];
-          if (subSum < coupon.minSpend) continue;
-
-          const disc = calcDiscount(subSum, coupon);
-          const ship = calcShipping(subSum, disc, shipping);
-          const candCost = prevCost + subSum - disc + ship;
-          const candOrders = dpOrders[prev] + 1;
-          const candDisc = dpDisc[prev] + disc;
-
-          if (
-            candCost < bestC ||
-            (candCost === bestC && candDisc > bestD) ||
-            (candCost === bestC && candDisc === bestD && candOrders < bestO)
-          ) {
-            bestC = candCost;
-            bestO = candOrders;
-            bestD = candDisc;
-            bestS = sub;
+      for (const sub of candidates[ci]) {
+        const { payable, discount } = orderMetrics(sums[sub], coupon, shipping);
+        const rest = fullMask ^ sub;
+        for (let prev = rest; ; prev = (prev - 1) & rest) {
+          const mask = prev | sub;
+          const cost = dpCost[prev] + payable;
+          if (cost <= nextCost[mask] && dpCost[prev] !== INF) {
+            const orders = dpOrders[prev] + 1;
+            const disc = dpDisc[prev] + discount;
+            if (cost < nextCost[mask] || disc > nextDisc[mask] ||
+                (disc === nextDisc[mask] && orders < nextOrders[mask])) {
+              nextCost[mask] = cost;
+              nextOrders[mask] = orders;
+              nextDisc[mask] = disc;
+              chosenSub[mask] = sub;
+              anyImproved = true;
+            }
           }
-        }
-        if (bestS !== 0) {
-          nextCost[mask] = bestC;
-          nextOrders[mask] = bestO;
-          nextDisc[mask] = bestD;
-          chosenSub[mask] = bestS;
-          anyImproved = true;
+          if (!prev) break;
         }
       }
-
       if (anyImproved) {
         dpCost.set(nextCost);
         dpOrders.set(nextOrders);
@@ -4073,7 +4091,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const totalSubtotal = items.reduce((s, it) => s + it.price, 0);
     const singleOrder = bestSingleOrderBaseline(totalSubtotal, slots, shipping);
 
-    const canExact = items.length <= EXACT_LIMIT && slots.length <= MAX_COUPON_SLOTS_EXACT;
+    const canExact = items.length <= EXACT_LIMIT;
     const rawResult = canExact
       ? solveExact(items, slots, shipping)
       : solveHeuristic(items, slots, shipping);
@@ -4215,7 +4233,6 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   return {
     EXACT_LIMIT,
     MAX_ITEMS,
-    MAX_COUPON_SLOTS_EXACT,
     sanitizeItem,
     sanitizeCoupon,
     sanitizeShipping,
@@ -4689,7 +4706,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const list = el('itemList');
     list.replaceChildren();
     const total = state.items.reduce((s, it) => s + it.price, 0);
-    el('cartSummary').textContent = fmt(t.cartSummary, { n: state.items.length, total: money(total) });
+    el('cartSummary').textContent = fmt(currentLang() === 'en' && state.items.length === 1 ? t.cartSummary.replace('items', 'item') : t.cartSummary, { n: state.items.length, total: money(total) });
     el('emptyCartHint').hidden = state.items.length > 0;
     el('undoClear').hidden = !undoBackup;
     el('clearItems').disabled = state.items.length === 0;
@@ -5104,7 +5121,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       return;
     }
     const room = Solver.MAX_ITEMS - state.items.length;
-    if (room <= 0) {
+    if (room < parsed.length) {
       showToast(tr().maxItemsToast);
       return;
     }
@@ -5113,7 +5130,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('bulkInput').value = '';
     undoBackup = null;
     commit();
-    showToast(fmt(tr().parsedToast, { n: toAdd.length }));
+    showToast(fmt(currentLang() === 'en' && toAdd.length === 1 ? tr().parsedToast.replace('items', 'item') : tr().parsedToast, { n: toAdd.length }));
   };
 
   el('singleItemForm').onsubmit = event => {

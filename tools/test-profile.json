@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "status": "confirmed",
+  "device": "general",
+  "checkedVersion": "v004",
+  "sources": [
+    {
+      "id": "devices",
+      "kind": "approved",
+      "source": "webapp-kit/design.md",
+      "section": "適用範圍與裝置優先順序",
+      "scope": "一般全裝置工具的共同起點",
+      "reason": "依實際用途確認輸入與支援範圍",
+      "version": "2026-12-28"
+    },
+    {
+      "id": "project",
+      "kind": "approved",
+      "source": "AGENTS.md",
+      "section": "專案規則",
+      "scope": "cart-split",
+      "reason": "三步試算。1 至 14 件精確求最小實付，更多件採確定性近似方案。",
+      "version": "v004"
+    },
+    {
+      "id": "decision",
+      "kind": "approved",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "第一層 · 願景、憲法與真人原話",
+      "scope": "cart-split",
+      "reason": "三步試算。1 至 14 件精確求最小實付，更多件採確定性近似方案。",
+      "version": "v004"
+    },
+    {
+      "id": "limits",
+      "kind": "limitation",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "第二層 · 技術真相與決策依據",
+      "scope": "cart-split",
+      "reason": "檢查折扣進位、折後免運與優惠券使用次數，券槽數屬技術限制。",
+      "version": "v004"
+    },
+    {
+      "id": "usage",
+      "kind": "approved",
+      "source": "README.md",
+      "section": "Features",
+      "scope": "cart-split",
+      "reason": "三步試算。1 至 14 件精確求最小實付，更多件採確定性近似方案。",
+      "version": "v004"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "split",
+      "name": "輸入多件商品、選券與運費並比對拆單總額",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "currency"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "currency"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "currency"
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "多頁保存、清空復原、分享與離線",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "currency"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "currency"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "currency"
+        }
+      ]
+    }
+  ]
+}

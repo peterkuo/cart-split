@@ -10,7 +10,6 @@
   const EXACT_LIMIT = 14;
   const MAX_ITEMS = 80;
   const MAX_PRICE = 10000000;
-  const MAX_COUPON_SLOTS_EXACT = 10;
 
   // Deterministic PRNG (Mulberry32) for reproducible heuristic multi-start runs.
   function mulberry32(seed) {
@@ -110,23 +109,27 @@
     const PRICE_TOK_RE = /^\$?(?:NT\$?)?(\d+(?:\.\d+)?)(?:[*xX×](\d{1,2}))?元?$/i;
 
     for (const line of lines) {
-      // Normalize thousands commas (e.g. "1,290" -> "1290") and spaces around multiplier (e.g. "250 * 2" -> "250*2")
-      const normalizedNums = line
-        .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
-        .replace(/(\d+(?:\.\d+)?)\s*([*xX×])\s*(\d{1,2})(?=\s|$|,|元)/g, '$1$2$3');
-
-      // Case 1: line is purely numbers / price*qty tokens separated by whitespace or commas
-      const pureTokens = normalizedNums.split(/[\s,]+/).filter(Boolean);
-      const allNumeric = pureTokens.length > 0 && pureTokens.every(tok => PRICE_TOK_RE.test(tok));
-      if (allNumeric) {
+      // Unlabelled prices accept arbitrary runs of commas and whitespace.
+      // Recognise thousands groups before splitting only when they carry a
+      // currency marker, zero group, or are a separate grouped token after
+      // comma + whitespace (the original spreadsheet paste format).
+      const numeric = line.replace(/，/g, ',')
+        .replace(/(\d)\s*([*xX×])\s*(\d)/g, '$1$2$3')
+        .replace(/(?:NT\$?|\$)\s*\d{1,3}(?:,\d{3})(?:,\d{3}(?!,\d{3}))?|\b\d{1,3}(?:,\d{3})+元/gi, s => s.replace(/[,\s]/g, ''))
+        .replace(/,\s+(\d{1,2}),(\d{3})(?=\s|$)/g, ', $1$2')
+        .replace(/(\d),000(?=\s|,|$)/g, '$1000');
+      const pureTokens = numeric.split(/[\s,]+/).filter(Boolean);
+      if (pureTokens.length && pureTokens.every(tok => PRICE_TOK_RE.test(tok))) {
         for (const tok of pureTokens) {
           const m = tok.match(PRICE_TOK_RE);
-          pushItem('', m[1], m[2] ? Number(m[2]) : 1);
+          const qty = m[2] ? Number(m[2]) : 1;
+          if (qty < 1 || qty > 20 || results.length + qty > MAX_ITEMS || !pushItem('', m[1], qty)) return [];
         }
         continue;
       }
 
       // Case 2: comma-separated segments each possibly containing one or more "name price" pairs
+      const normalizedNums = numeric.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
       const commaParts = normalizedNums.split(',').map(s => s.trim()).filter(Boolean);
       for (const part of commaParts) {
         // Case 2a: single line with multiple alternating "name price" pairs (e.g. "耳機 1290 滑鼠 890")
@@ -263,15 +266,46 @@
     const fullMask = totalMasks - 1;
 
     // Precompute subset sums in O(2^n).
+    const size = new Uint8Array(totalMasks);
     const sums = new Int32Array(totalMasks);
     for (let mask = 1; mask < totalMasks; mask++) {
       const lsb = mask & -mask;
       const bit = 31 - Math.clz32(lsb);
       sums[mask] = sums[mask ^ lsb] + items[bit].price;
+      size[mask] = size[mask ^ lsb] + 1;
     }
 
     // Filter out coupons whose minSpend exceeds the whole cart (they can never apply).
     const usable = slots.filter(c => c.minSpend <= sums[fullMask]);
+    // An order with k items leaves at most n-k other orders. Among the best
+    // n-k+1 eligible slots for this order, at least one must remain available.
+    // Rank by payable (including shipping), then discount, then stable slot.
+    // Replacing a lower-ranked slot preserves or improves all tie breakers.
+    const candidates = usable.map(() => []);
+    const ranks = new Map();
+    for (let sub = 1; sub < totalMasks && usable.length; sub++) {
+      const subtotal = sums[sub];
+      let ranked = ranks.get(subtotal);
+      if (!ranked) {
+        ranked = [];
+        for (let i = 0; i < usable.length; i++) {
+          const coupon = usable[i];
+          if (coupon.minSpend > subtotal) continue;
+          const discount = calcDiscount(subtotal, coupon);
+          if (!discount) continue;
+          const cost = subtotal - discount + calcShipping(subtotal, discount, shipping);
+          // A coupon that increases cost can always be omitted.
+          if (cost > subtotal + calcShipping(subtotal, 0, shipping)) continue;
+          ranked.push({ i, cost, discount });
+        }
+        ranked.sort((a,b) => a.cost - b.cost || b.discount - a.discount || a.i - b.i);
+        ranked.length = Math.min(n, ranked.length);
+        ranks.set(subtotal, ranked);
+      }
+      for (let i = 0; i < Math.min(ranked.length, n - size[sub] + 1); i++) {
+        candidates[ranked[i].i].push(sub);
+      }
+    }
 
     const INF = 0x3fffffff;
     const dpCost = new Int32Array(totalMasks).fill(INF);
@@ -283,6 +317,7 @@
     const layers = [];
 
     for (let ci = 0; ci < usable.length; ci++) {
+      if (!candidates[ci].length) continue;
       const coupon = usable[ci];
       const nextCost = new Int32Array(dpCost);
       const nextOrders = new Int16Array(dpOrders);
@@ -290,49 +325,27 @@
       const chosenSub = new Int32Array(totalMasks).fill(0);
       let anyImproved = false;
 
-      // Only masks with sum >= minSpend can accept this coupon.
-      for (let mask = 1; mask < totalMasks; mask++) {
-        if (sums[mask] < coupon.minSpend) continue;
-        // Iterate submasks of mask that meet coupon.minSpend.
-        // Fast pruning: iterate sub descending, skip if sums[sub] < minSpend or prev unreachable.
-        let bestC = nextCost[mask];
-        let bestO = nextOrders[mask];
-        let bestD = nextDisc[mask];
-        let bestS = 0;
-
-        for (let sub = mask; sub > 0; sub = (sub - 1) & mask) {
-          const prev = mask ^ sub;
-          const prevCost = dpCost[prev];
-          if (prevCost >= INF) continue;
-          const subSum = sums[sub];
-          if (subSum < coupon.minSpend) continue;
-
-          const disc = calcDiscount(subSum, coupon);
-          const ship = calcShipping(subSum, disc, shipping);
-          const candCost = prevCost + subSum - disc + ship;
-          const candOrders = dpOrders[prev] + 1;
-          const candDisc = dpDisc[prev] + disc;
-
-          if (
-            candCost < bestC ||
-            (candCost === bestC && candDisc > bestD) ||
-            (candCost === bestC && candDisc === bestD && candOrders < bestO)
-          ) {
-            bestC = candCost;
-            bestO = candOrders;
-            bestD = candDisc;
-            bestS = sub;
+      for (const sub of candidates[ci]) {
+        const { payable, discount } = orderMetrics(sums[sub], coupon, shipping);
+        const rest = fullMask ^ sub;
+        for (let prev = rest; ; prev = (prev - 1) & rest) {
+          const mask = prev | sub;
+          const cost = dpCost[prev] + payable;
+          if (cost <= nextCost[mask] && dpCost[prev] !== INF) {
+            const orders = dpOrders[prev] + 1;
+            const disc = dpDisc[prev] + discount;
+            if (cost < nextCost[mask] || disc > nextDisc[mask] ||
+                (disc === nextDisc[mask] && orders < nextOrders[mask])) {
+              nextCost[mask] = cost;
+              nextOrders[mask] = orders;
+              nextDisc[mask] = disc;
+              chosenSub[mask] = sub;
+              anyImproved = true;
+            }
           }
-        }
-        if (bestS !== 0) {
-          nextCost[mask] = bestC;
-          nextOrders[mask] = bestO;
-          nextDisc[mask] = bestD;
-          chosenSub[mask] = bestS;
-          anyImproved = true;
+          if (!prev) break;
         }
       }
-
       if (anyImproved) {
         dpCost.set(nextCost);
         dpOrders.set(nextOrders);
@@ -785,7 +798,7 @@
     const totalSubtotal = items.reduce((s, it) => s + it.price, 0);
     const singleOrder = bestSingleOrderBaseline(totalSubtotal, slots, shipping);
 
-    const canExact = items.length <= EXACT_LIMIT && slots.length <= MAX_COUPON_SLOTS_EXACT;
+    const canExact = items.length <= EXACT_LIMIT;
     const rawResult = canExact
       ? solveExact(items, slots, shipping)
       : solveHeuristic(items, slots, shipping);
@@ -927,7 +940,6 @@
   return {
     EXACT_LIMIT,
     MAX_ITEMS,
-    MAX_COUPON_SLOTS_EXACT,
     sanitizeItem,
     sanitizeCoupon,
     sanitizeShipping,

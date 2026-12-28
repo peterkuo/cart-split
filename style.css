@@ -796,7 +796,8 @@ textarea {
 }
 
 .toast-undo {
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -993,3 +994,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+dialog #language { width: auto; max-width: 100%; min-height: 44px; margin: 8px 0; }
+@media (max-width: 600px) { :root { --top-gap: 10px; } }
+.toast[popover]:not(:popover-open) { display: none; }
+#storageConflict { max-width: min(90vw, 32rem); overflow-wrap: anywhere; }
+#storageConflict button { width: 100%; min-height: 44px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }

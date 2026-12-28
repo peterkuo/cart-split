@@ -13,7 +13,7 @@ A minimalist, offline-first order-splitting optimizer for combining multiple min
 
 ## Privacy & page views
 
-All cart items, coupon settings, calculations, and shared `#state=` URL fragments stay **100% on your device** with zero server uploads. Preferences and the active cart are stored only in browser `localStorage` (with a safe fallback when unavailable).
+All cart items, coupon settings, calculations, and shared `#state=` URL fragments stay **100% on your device** with zero server uploads. Preferences and your own cart use browser `localStorage`. A shared cart stays separate in its own browser history entry. Reload that page to continue editing, or use the button above the inputs to return to your own cart.
 
 On the official GitHub Pages site (`https://peterkuo.github.io/cart-split/`), [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/cart-split/` with a fixed title and a random cache buster. URL parameters, `#state=` fragments, user inputs, and actions are never sent. Local previews, offline launches, and downloaded HTML files do not trigger counting.
 

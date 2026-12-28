@@ -21,8 +21,6 @@ export function offlineHTML() {
     .replace(/ *<!-- web:install -->[\s\S]*?<!-- \/web:install -->\n/, '    <p data-text="fixedVersion"></p>\n')
     .replace(/<a href="\.\/LICENSE" dir="ltr">([^<]+)<\/a>/, (_, label) =>
       '<details dir="ltr" lang="en"><summary>' + label + '</summary><pre>' + notice + '</pre></details>')
-    .replace(/<a id="otherAppsLink"[^>]*>([^<]*)<\/a>/, (_, label) =>
-      '<span id="otherAppsLink" class="offline-link-note"><span data-text="otherApps">' + label + '</span> <span dir="ltr">(https://peterkuo.github.io/webApps/)</span></span>')
     .replace('</body>', () => scripts.join('\n') + '\n</body>');
 }
 

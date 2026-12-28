@@ -101,11 +101,10 @@
     if (!coupon) return t.noCouponUsed;
     let base = '';
     if (coupon.type === 'percent') {
-      const tpl = isFoldLocale() && t.couponRulePercentFold ? t.couponRulePercentFold : t.couponRulePercent;
+      const tpl = t.couponRulePercent;
       base = fmt(tpl, {
         min: money(coupon.minSpend),
-        pct: coupon.value,
-        fold: formatFold(coupon.value)
+        pct: isFoldLocale() ? formatFold(coupon.value) : coupon.value
       });
     } else {
       base = fmt(t.couponRuleAmount, {
@@ -130,6 +129,22 @@
     return { schemaVersion: SCHEMA_VERSION, items, coupons, shipping };
   }
 
+  // A shared calculation belongs to this navigation entry. It is never a
+  // baseline for merging changes into the user's independent local cart.
+  let sharedCart = false;
+  function saveSharedCart(cart) {
+    const url = new URL(location.href);
+    const params = new URLSearchParams(url.hash.slice(1));
+    params.delete('state');
+    url.hash = params.toString();
+    try {
+      history.replaceState({ cartSplitDraft: cart }, '', url);
+    } catch {
+      const encoded = Solver.encodeState(cart);
+      if (encoded) location.replace(location.href.split('#')[0] + '#state=' + encoded);
+    }
+  }
+
   function loadInitialState() {
     // 1. Check shareable URL fragment (#state=...)
     const hashRaw = location.hash ? location.hash.slice(1) : '';
@@ -137,15 +152,16 @@
       const params = new URLSearchParams(hashRaw);
       const shared = Solver.decodeState(params.get('state'));
       if (shared) {
-        if (location.protocol !== 'file:') {
-          params.delete('state');
-          const rest = params.toString();
-          try {
-            history.replaceState(null, '', location.pathname + location.search + (rest ? '#' + rest : ''));
-          } catch {}
-        }
-        return { schemaVersion: SCHEMA_VERSION, ...shared };
+        sharedCart = true;
+        const draft = { schemaVersion: SCHEMA_VERSION, ...shared };
+        saveSharedCart(draft);
+        return draft;
       }
+    }
+    const restored = sanitizeLoadedState(history.state?.cartSplitDraft);
+    if (restored) {
+      sharedCart = true;
+      return restored;
     }
     // 2. Fallback to safe saved storage
     try {
@@ -174,16 +190,155 @@
     return Boolean(bulk?.value.trim() || name?.value.trim() || price?.value.trim());
   };
 
-  function saveState() {
-    try {
-      localStorage.setItem(stateStorageKey, JSON.stringify({
-        schemaVersion: SCHEMA_VERSION,
-        items: state.items,
-        coupons: state.coupons,
-        shipping: state.shipping
-      }));
-    } catch {}
+  function uniqueItemId() {
+    return 'i_' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + '_' + Math.random().toString(36).slice(2));
   }
+
+  // Compare only fields this tab actually edited. IDs distinguish equal prices
+  // and equal names. A row removed elsewhere stays removed on unrelated saves.
+  function mergeChanges(base, edited, latest, decide) {
+    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    function merge(a, b, c, path) {
+      if (equal(a,b) || equal(b,c)) return c;
+      if (equal(a,c)) return b;
+      if ([a,b,c].every(v => v && typeof v === 'object' && !Array.isArray(v))) {
+        const output = { ...c };
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+          if (k === '__proto__') continue;
+          const value = merge(a[k], b[k], c[k], path + '.' + k);
+          if (value === undefined) delete output[k];
+          else output[k] = value;
+        }
+        return output;
+      }
+      if ([a,b,c].every(v => Array.isArray(v) && v.every(r => r && r.id))) {
+        const index = rows => new Map(rows.map(r => [r.id, r]));
+        const old = index(a), local = index(b), result = index(c);
+        for (const id of new Set([...old.keys(), ...local.keys()])) {
+          const row = merge(old.get(id), local.get(id), result.get(id), path + '/' + id);
+          if (row === undefined) result.delete(id);
+          else result.set(id, row);
+        }
+        return [...result.values()];
+      }
+      return decide(path, c, b) ? b : c;
+    }
+    return merge(base, edited, latest, '');
+  }
+
+  function copyState(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function chooseChange(field, other, mine) {
+    const modal = el('storageConflict');
+    el('changeQuestion').textContent = tr().otherTab;
+    const [group, id, prop] = field.slice(1).split(/[/.]/);
+    const row = state[group]?.find?.(r => r.id === id);
+    const t = tr();
+    const label = group === 'shipping' ? t.shippingTitle
+      : group === 'coupons' ? (row ? formatCouponLabel(row) : t.step2Title)
+      : row?.name || (row ? money(row.price) : t.step1Title);
+    const describe = value => {
+      if (value == null) return t.remove;
+      if (typeof value === 'boolean') return value ? '✓' : '✕';
+      if (typeof value !== 'object') return prop === 'price' ? money(value) : String(value);
+      return group === 'coupons' ? formatCouponLabel(value) : [value.name, money(value.price)].join(' ');
+    };
+    el('changeField').textContent = label;
+    el('keepStored').textContent = '✕  ' + describe(other);
+    el('keepMine').textContent = '✓  ' + describe(mine);
+    modal.returnValue = '';
+    return new Promise(resolve => {
+      modal.addEventListener('close', () => resolve(modal.returnValue === 'mine'), { once: true });
+      modal.showModal();
+    });
+  }
+
+  function makeWriter(key, initial, decode, apply, empty, fits) {
+    let cursor = copyState(initial);
+    let pending = 0;
+    let saved = false;
+    try { saved = localStorage.getItem(key) !== null; } catch {}
+    // Different renderer processes can see cached storage even when the
+    // writer lock has changed hands. Detect sibling commits by revision.
+    let last = null;
+    window.addEventListener('storage', reconcile);
+    function reconcile(event) {
+      if (event.key !== key && event.key !== null) return;
+      if (!event.newValue) { last = null; return; }
+      if (!last || event.newValue !== localStorage.getItem(key)) return;
+      if (pending) {
+        setTimeout(() => reconcile(event), 35);
+        return;
+      }
+      try {
+        const incoming = JSON.parse(event.newValue);
+        const own = last;
+        last = null;
+        if (incoming.revision && incoming.revision !== own.id && incoming.parent === own.parent) {
+          writeChange(own.next, own.base);
+        }
+      } catch { /* Ignore malformed records from earlier versions. */ }
+    }
+    function writeChange(value, undoFrom) {
+      const base = undoFrom || cursor;
+      const next = copyState(value);
+      cursor = next;
+      pending++;
+      async function commitChange() {
+        let accepted = next;
+        try {
+          // Yield to pending storage notifications before reading the shared record.
+          await new Promise(resolve => setTimeout(resolve, 12));
+          const raw = localStorage.getItem(key);
+          const current = raw ? decode(JSON.parse(raw)) : (saved ? empty() : base);
+          const choices = new Map();
+          for (;;) {
+            let question;
+            accepted = mergeChanges(base, next, current || base, (field, other, mine) => {
+              if (!choices.has(field)) question ??= [field, other, mine];
+              return choices.get(field);
+            });
+            if (!question) break;
+            choices.set(question[0], await chooseChange(...question));
+          }
+          if (!fits(accepted)) {
+            accepted = current || base;
+            showToast(tr().maxItemsToast);
+          } else {
+            let stored = accepted;
+            if (!Array.isArray(accepted)) {
+              const parent = raw && JSON.parse(raw)?.revision || '';
+              const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+              last = { parent, id, base, next };
+              stored = { ...accepted, parent, revision: id };
+            }
+            localStorage.setItem(key, JSON.stringify(stored));
+            await new Promise(resolve => setTimeout(resolve, 12));
+            saved = true;
+          }
+        } catch { /* A restricted browser still supports in-memory edits. */ }
+        if (--pending === 0 && JSON.stringify(next) !== JSON.stringify(accepted)) {
+          cursor = copyState(accepted);
+          apply(accepted);
+        }
+      }
+      if (navigator.locks?.request) navigator.locks.request(key, commitChange).catch(() => {
+        if (pending > 0) commitChange();
+      });
+      else commitChange();
+    }
+    return writeChange;
+  }
+
+  const openOwnCart = () => makeWriter(stateStorageKey, state, sanitizeLoadedState, incoming => {
+    state = incoming;
+    syncInputsFromState();
+    renderItems();
+    renderCoupons();
+    renderResults();
+  }, defaultState, row => row.items.length <= Solver.MAX_ITEMS && row.coupons.length <= 30);
+  let writeCart = sharedCart ? saveSharedCart : openOwnCart();
+  function saveState(from) { writeCart(state, from); }
 
   function hideToast() {
     const node = el('toast');
@@ -361,9 +516,7 @@
       rm.setAttribute('aria-label', `${t.remove} ${item.name || ''} ${money(item.price)}`.trim());
       rm.textContent = '×';
       rm.onclick = () => {
-        state.items.splice(index, 1);
-        undoBackup = null;
-        commit();
+        removeRow('items', index);
       };
       li.append(label, rm);
       list.append(li);
@@ -431,8 +584,7 @@
       rm.setAttribute('aria-label', t.remove + ' ' + formatCouponLabel(c));
       rm.textContent = '×';
       rm.onclick = () => {
-        state.coupons.splice(index, 1);
-        commit();
+        removeRow('coupons', index);
       };
 
       li.append(toggle, desc, qtyBox, rm);
@@ -568,8 +720,8 @@
     }
   }
 
-  function commit() {
-    saveState();
+  function commit(from) {
+    saveState(from);
     renderItems();
     renderCoupons();
     renderResults();
@@ -615,6 +767,18 @@
     document.documentElement.lang = code;
     document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
     document.title = t.appTitle;
+    el('sharedCart').hidden = !sharedCart;
+    el('sharedCart').onclick = () => {
+      if (!sharedCart) return;
+      history.replaceState(null, '', location.href.split('#')[0]);
+      sharedCart = false;
+      state = loadInitialState();
+      writeCart = openOwnCart();
+      undoBackup = null;
+      hideToast();
+      syncInputsFromState();
+      translate();
+    };
     languageSelect.options[0].textContent = t.auto;
     languageSelect.value = langChoice || 'auto';
     for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
@@ -629,7 +793,7 @@
         node.textContent = t[key];
       }
     }
-    el('otherAppsLink').setAttribute('aria-label', t.otherApps);
+    el('moreApps').setAttribute('aria-label', t.otherApps);
     renderPresetChips();
     renderCouponPreview();
     renderItems();
@@ -646,7 +810,7 @@
     if (location.protocol !== 'file:') {
       const url = new URL(location.href);
       url.searchParams.delete('lang');
-      try { history.replaceState(null, '', url); } catch {}
+      try { history.replaceState(history.state, '', url); } catch {}
     }
     translate();
   };
@@ -660,7 +824,7 @@
     try { location.replace(location.href.split('#')[0]); } catch { history.go(0); }
   };
   el('resetAllData').onclick = () => {
-    try { localStorage.removeItem(stateStorageKey); } catch {}
+    if (!sharedCart) { try { localStorage.removeItem(stateStorageKey); } catch {} }
     state = defaultState();
     undoBackup = null;
     el('errorBanner').hidden = true;
@@ -711,7 +875,7 @@
       showToast(tr().maxItemsToast);
       return;
     }
-    const toAdd = parsed.slice(0, room);
+    const toAdd = parsed.slice(0, room).map(it => ({ ...it, id: uniqueItemId() }));
     state.items.push(...toAdd);
     el('bulkInput').value = '';
     undoBackup = null;
@@ -722,7 +886,7 @@
   el('singleItemForm').onsubmit = event => {
     event.preventDefault();
     const item = Solver.sanitizeItem({
-      id: 'i_' + Date.now().toString(36) + '_' + (state.items.length + 1),
+      id: uniqueItemId(),
       name: el('itemName').value,
       price: el('itemPrice').value
     }, state.items.length + 1);
@@ -742,18 +906,24 @@
     commit();
   };
 
+  function removeRow(group, index) {
+    undoBackup = cloneStateSnapshot(state);
+    state[group].splice(index, 1);
+    undoBackup.applied = cloneStateSnapshot(state);
+    commit();
+    showToast(tr().clearedToast, { withUndo: true });
+  }
+
   function restoreUndo() {
     if (!undoBackup) return;
-    state = {
-      schemaVersion: SCHEMA_VERSION,
-      items: undoBackup.items.map(it => ({ ...it })),
-      coupons: undoBackup.coupons.map(c => ({ ...c })),
-      shipping: { ...undoBackup.shipping }
-    };
+    const applied = undoBackup.applied;
+    const previous = cloneStateSnapshot(undoBackup);
+    state = { schemaVersion: SCHEMA_VERSION,
+      ...mergeChanges(applied, previous, cloneStateSnapshot(state), () => false) };
     undoBackup = null;
     hideToast();
     syncInputsFromState();
-    commit();
+    commit(applied);
   }
 
   el('loadSample').onclick = () => {
@@ -761,6 +931,7 @@
     const sample = Solver.double11Sample();
     state = { schemaVersion: SCHEMA_VERSION, ...sample };
     syncInputsFromState();
+    undoBackup.applied = cloneStateSnapshot(state);
     commit();
     showToast(tr().sampleLoadedToast, { withUndo: true });
   };
@@ -769,6 +940,7 @@
     if (!state.items.length) return;
     undoBackup = cloneStateSnapshot(state);
     state.items = [];
+    undoBackup.applied = cloneStateSnapshot(state);
     commit();
     showToast(tr().clearedToast, { withUndo: true });
   };

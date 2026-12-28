@@ -810,7 +810,8 @@ textarea {
 }
 
 .toast-undo {
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -1007,6 +1008,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+dialog #language { width: auto; max-width: 100%; min-height: 44px; margin: 8px 0; }
+@media (max-width: 600px) { :root { --top-gap: 10px; } }
+.toast[popover]:not(:popover-open) { display: none; }
+#storageConflict { max-width: min(90vw, 32rem); overflow-wrap: anywhere; }
+#storageConflict button { width: 100%; min-height: 44px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -1017,7 +1024,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <span class="meta-line" dir="ltr"><span id="version">v002 · Beta</span> <span class="author-tag">by TaiOne</span></span>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="語言"></select>
         <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -1045,6 +1051,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             </div>
           </div>
 
+          <button type="button" id="sharedCart" class="btn-soft" data-text="sharedCart" hidden>分享試算 · 回到我的購物車</button>
           <div class="input-mode-row" role="tablist">
             <button id="modeSingleBtn" type="button" class="mode-btn active" aria-pressed="true" data-text="inputModeSingle">單筆新增</button>
             <button id="modeBulkBtn" type="button" class="mode-btn" aria-pressed="false" data-text="inputModeBulk">批次貼上</button>
@@ -1199,6 +1206,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <h2 id="guide" data-text="help">使用說明</h2>
       <button id="close" class="icon-btn" aria-label="關閉">×</button>
     </form>
+      <select id="language" aria-label="語言"></select>
 
     <section class="help-section">
       <p id="helpIntroText" data-text="helpIntro"></p>
@@ -1240,12 +1248,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <span id="otherAppsLink" class="offline-link-note"><span data-text="otherApps">查看 TaiOne 的其他應用程式 ↗</span> <span dir="ltr">(https://peterkuo.github.io/webApps/)</span></span>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">查看 TaiOne 的其他應用程式 ↗</a>
       </div>
     </footer>
   </dialog>
+  <dialog id="storageConflict" aria-labelledby="changeQuestion">
+    <form method="dialog">
+      <h2 id="changeQuestion"></h2>
+      <p id="changeField" dir="auto"></p>
+      <button type="submit" value="other" id="keepStored" autofocus></button>
+      <button type="submit" value="mine" id="keepMine"></button>
+    </form>
+  </dialog>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1254,6 +1270,8 @@ const messages = {
   "en": {
     "name": "English",
     "appTitle": "Cart Split",
+    "sharedCart": "Shared cart · Back to my cart",
+    "otherTab": "Another tab changed this entry. Use your edit?",
     "otherApps": "More apps by TaiOne ↗",
     "pastTitle": "Version history",
     "pastCurrent": "Current version",
@@ -1363,6 +1381,8 @@ const messages = {
   "zh-TW": {
     "name": "繁體中文",
     "appTitle": "拆單算券機",
+    "sharedCart": "分享試算 · 回到我的購物車",
+    "otherTab": "其他分頁已修改此筆，要採用本頁變更嗎？",
     "otherApps": "查看 TaiOne 的其他應用程式 ↗",
     "pastTitle": "歷史版本",
     "pastCurrent": "目前版本",
@@ -1421,8 +1441,7 @@ const messages = {
     "activeCouponsTitle": "現有折價券",
     "noCoupons": "尚未選券，目前僅依免運門檻計算。",
     "couponRuleAmount": "滿 {min} 折 {val}",
-    "couponRulePercent": "滿 {min} 省 {pct}%",
-    "couponRulePercentFold": "滿 {min} 打 {fold} 折",
+    "couponRulePercent": "滿 {min} 打 {pct} 折",
     "couponRuleCap": "（上限 {cap}）",
     "resultPayable": "總實付",
     "resultSaved": "總共省下",
@@ -1473,6 +1492,8 @@ const messages = {
   "zh-CN": {
     "name": "简体中文",
     "appTitle": "拆单算券机",
+    "sharedCart": "分享试算 · 返回我的购物车",
+    "otherTab": "其他标签页已修改此项，使用本页更改吗？",
     "otherApps": "查看 TaiOne 的其他应用 ↗",
     "pastTitle": "历史版本",
     "pastCurrent": "当前版本",
@@ -1531,8 +1552,7 @@ const messages = {
     "activeCouponsTitle": "现有优惠券",
     "noCoupons": "尚未选券，当前仅按包邮门槛计算。",
     "couponRuleAmount": "满 {min} 减 {val}",
-    "couponRulePercent": "满 {min} 省 {pct}%",
-    "couponRulePercentFold": "满 {min} 打 {fold} 折",
+    "couponRulePercent": "满 {min} 打 {pct} 折",
     "couponRuleCap": "（封顶 {cap}）",
     "resultPayable": "总实付",
     "resultSaved": "共节省",
@@ -1583,6 +1603,8 @@ const messages = {
   "ja": {
     "name": "日本語",
     "appTitle": "注文分割クーポン計算",
+    "sharedCart": "共有カート · 自分のカートに戻る",
+    "otherTab": "別のタブで変更されました。この編集を使いますか？",
     "otherApps": "TaiOne の他のアプリ ↗",
     "pastTitle": "バージョン履歴",
     "pastCurrent": "現在のバージョン",
@@ -1692,6 +1714,8 @@ const messages = {
   "ko": {
     "name": "한국어",
     "appTitle": "주문 분할 쿠폰 계산기",
+    "sharedCart": "공유 장바구니 · 내 장바구니로",
+    "otherTab": "다른 탭에서 변경했습니다. 이 편집을 적용할까요?",
     "otherApps": "TaiOne의 다른 앱 ↗",
     "pastTitle": "버전 기록",
     "pastCurrent": "현재 버전",
@@ -1801,6 +1825,8 @@ const messages = {
   "es": {
     "name": "Español",
     "appTitle": "Divisor de Carrito",
+    "sharedCart": "Carrito compartido · Volver a mi carrito",
+    "otherTab": "Otro cambio en otra pestaña. ¿Usar tu edición?",
     "otherApps": "Más apps de TaiOne ↗",
     "pastTitle": "Historial de versiones",
     "pastCurrent": "Versión actual",
@@ -1910,6 +1936,8 @@ const messages = {
   "pt": {
     "name": "Português",
     "appTitle": "Divisor de Carrinho",
+    "sharedCart": "Carrinho partilhado · Voltar ao meu carrinho",
+    "otherTab": "Outra aba alterou este item. Usar sua edição?",
     "otherApps": "Mais apps de TaiOne ↗",
     "pastTitle": "Histórico de versões",
     "pastCurrent": "Versão atual",
@@ -2019,6 +2047,8 @@ const messages = {
   "fr": {
     "name": "Français",
     "appTitle": "Répartiteur de Panier",
+    "sharedCart": "Panier partagé · Revenir à mon panier",
+    "otherTab": "Modifié dans un autre onglet. Utiliser votre modification ?",
     "otherApps": "Autres apps TaiOne ↗",
     "pastTitle": "Historique des versions",
     "pastCurrent": "Version actuelle",
@@ -2128,6 +2158,8 @@ const messages = {
   "de": {
     "name": "Deutsch",
     "appTitle": "Warenkorb-Teiler",
+    "sharedCart": "Geteilter Warenkorb · Zurück zu meinem Warenkorb",
+    "otherTab": "In anderem Tab geändert. Deine Änderung verwenden?",
     "otherApps": "Mehr Apps von TaiOne ↗",
     "pastTitle": "Versionsverlauf",
     "pastCurrent": "Aktuelle Version",
@@ -2237,6 +2269,8 @@ const messages = {
   "it": {
     "name": "Italiano",
     "appTitle": "Dividi Carrello",
+    "sharedCart": "Carrello condiviso · Torna al mio carrello",
+    "otherTab": "Modificato in un’altra scheda. Usare la tua modifica?",
     "otherApps": "Altre app di TaiOne ↗",
     "pastTitle": "Cronologia versioni",
     "pastCurrent": "Versione attuale",
@@ -2346,6 +2380,8 @@ const messages = {
   "ru": {
     "name": "Русский",
     "appTitle": "Делитель корзины",
+    "sharedCart": "Общая корзина · Вернуться к своей",
+    "otherTab": "Изменено в другой вкладке. Применить вашу правку?",
     "otherApps": "Другие приложения TaiOne ↗",
     "pastTitle": "История версий",
     "pastCurrent": "Текущая версия",
@@ -2455,6 +2491,8 @@ const messages = {
   "tr": {
     "name": "Türkçe",
     "appTitle": "Sepet Bölücü",
+    "sharedCart": "Paylaşılan sepet · Sepetime dön",
+    "otherTab": "Başka bir sekmede değişti. Düzenlemeniz uygulansın mı?",
     "otherApps": "TaiOne'un diğer uygulamaları ↗",
     "pastTitle": "Sürüm geçmişi",
     "pastCurrent": "Geçerli sürüm",
@@ -2564,6 +2602,8 @@ const messages = {
   "ar": {
     "name": "العربية",
     "appTitle": "مقسّم السلة",
+    "sharedCart": "سلة مشتركة · العودة إلى سلتي",
+    "otherTab": "تغيّر في علامة تبويب أخرى. هل تريد تطبيق تعديلك؟",
     "otherApps": "تطبيقات أخرى من TaiOne ↗",
     "pastTitle": "سجل الإصدارات",
     "pastCurrent": "الإصدار الحالي",
@@ -2673,6 +2713,8 @@ const messages = {
   "hi": {
     "name": "हिन्दी",
     "appTitle": "कार्ट विभाजक",
+    "sharedCart": "साझा कार्ट · मेरे कार्ट पर लौटें",
+    "otherTab": "दूसरे टैब में बदलाव हुआ। अपना बदलाव लागू करें?",
     "otherApps": "TaiOne के अन्य ऐप ↗",
     "pastTitle": "संस्करण इतिहास",
     "pastCurrent": "मौजूदा संस्करण",
@@ -2782,6 +2824,8 @@ const messages = {
   "bn": {
     "name": "বাংলা",
     "appTitle": "কার্ট বিভাজক",
+    "sharedCart": "শেয়ার করা কার্ট · আমার কার্টে ফিরুন",
+    "otherTab": "অন্য ট্যাবে বদলেছে। আপনার পরিবর্তন রাখবেন?",
     "otherApps": "TaiOne-এর অন্য অ্যাপ ↗",
     "pastTitle": "সংস্করণের ইতিহাস",
     "pastCurrent": "বর্তমান সংস্করণ",
@@ -2891,6 +2935,8 @@ const messages = {
   "id": {
     "name": "Bahasa Indonesia",
     "appTitle": "Pemisah Keranjang",
+    "sharedCart": "Keranjang bersama · Kembali ke keranjang saya",
+    "otherTab": "Diubah di tab lain. Terapkan perubahan Anda?",
     "otherApps": "Aplikasi TaiOne lainnya ↗",
     "pastTitle": "Riwayat versi",
     "pastCurrent": "Versi saat ini",
@@ -3000,6 +3046,8 @@ const messages = {
   "vi": {
     "name": "Tiếng Việt",
     "appTitle": "Chia đơn tính mã",
+    "sharedCart": "Giỏ hàng được chia sẻ · Về giỏ hàng của tôi",
+    "otherTab": "Đã đổi ở thẻ khác. Dùng thay đổi của bạn?",
     "otherApps": "Ứng dụng khác của TaiOne ↗",
     "pastTitle": "Lịch sử phiên bản",
     "pastCurrent": "Phiên bản hiện tại",
@@ -3109,6 +3157,8 @@ const messages = {
   "th": {
     "name": "ไทย",
     "appTitle": "คำนวณแยกออร์เดอร์",
+    "sharedCart": "รถเข็นที่แชร์ · กลับรถเข็นของฉัน",
+    "otherTab": "แท็บอื่นแก้ไขแล้ว ใช้การแก้ไขของคุณไหม",
     "otherApps": "แอปอื่นจาก TaiOne ↗",
     "pastTitle": "ประวัติเวอร์ชัน",
     "pastCurrent": "เวอร์ชันปัจจุบัน",
@@ -4284,11 +4334,10 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     if (!coupon) return t.noCouponUsed;
     let base = '';
     if (coupon.type === 'percent') {
-      const tpl = isFoldLocale() && t.couponRulePercentFold ? t.couponRulePercentFold : t.couponRulePercent;
+      const tpl = t.couponRulePercent;
       base = fmt(tpl, {
         min: money(coupon.minSpend),
-        pct: coupon.value,
-        fold: formatFold(coupon.value)
+        pct: isFoldLocale() ? formatFold(coupon.value) : coupon.value
       });
     } else {
       base = fmt(t.couponRuleAmount, {
@@ -4313,6 +4362,22 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     return { schemaVersion: SCHEMA_VERSION, items, coupons, shipping };
   }
 
+  // A shared calculation belongs to this navigation entry. It is never a
+  // baseline for merging changes into the user's independent local cart.
+  let sharedCart = false;
+  function saveSharedCart(cart) {
+    const url = new URL(location.href);
+    const params = new URLSearchParams(url.hash.slice(1));
+    params.delete('state');
+    url.hash = params.toString();
+    try {
+      history.replaceState({ cartSplitDraft: cart }, '', url);
+    } catch {
+      const encoded = Solver.encodeState(cart);
+      if (encoded) location.replace(location.href.split('#')[0] + '#state=' + encoded);
+    }
+  }
+
   function loadInitialState() {
     // 1. Check shareable URL fragment (#state=...)
     const hashRaw = location.hash ? location.hash.slice(1) : '';
@@ -4320,15 +4385,16 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       const params = new URLSearchParams(hashRaw);
       const shared = Solver.decodeState(params.get('state'));
       if (shared) {
-        if (location.protocol !== 'file:') {
-          params.delete('state');
-          const rest = params.toString();
-          try {
-            history.replaceState(null, '', location.pathname + location.search + (rest ? '#' + rest : ''));
-          } catch {}
-        }
-        return { schemaVersion: SCHEMA_VERSION, ...shared };
+        sharedCart = true;
+        const draft = { schemaVersion: SCHEMA_VERSION, ...shared };
+        saveSharedCart(draft);
+        return draft;
       }
+    }
+    const restored = sanitizeLoadedState(history.state?.cartSplitDraft);
+    if (restored) {
+      sharedCart = true;
+      return restored;
     }
     // 2. Fallback to safe saved storage
     try {
@@ -4357,16 +4423,155 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     return Boolean(bulk?.value.trim() || name?.value.trim() || price?.value.trim());
   };
 
-  function saveState() {
-    try {
-      localStorage.setItem(stateStorageKey, JSON.stringify({
-        schemaVersion: SCHEMA_VERSION,
-        items: state.items,
-        coupons: state.coupons,
-        shipping: state.shipping
-      }));
-    } catch {}
+  function uniqueItemId() {
+    return 'i_' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + '_' + Math.random().toString(36).slice(2));
   }
+
+  // Compare only fields this tab actually edited. IDs distinguish equal prices
+  // and equal names. A row removed elsewhere stays removed on unrelated saves.
+  function mergeChanges(base, edited, latest, decide) {
+    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    function merge(a, b, c, path) {
+      if (equal(a,b) || equal(b,c)) return c;
+      if (equal(a,c)) return b;
+      if ([a,b,c].every(v => v && typeof v === 'object' && !Array.isArray(v))) {
+        const output = { ...c };
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+          if (k === '__proto__') continue;
+          const value = merge(a[k], b[k], c[k], path + '.' + k);
+          if (value === undefined) delete output[k];
+          else output[k] = value;
+        }
+        return output;
+      }
+      if ([a,b,c].every(v => Array.isArray(v) && v.every(r => r && r.id))) {
+        const index = rows => new Map(rows.map(r => [r.id, r]));
+        const old = index(a), local = index(b), result = index(c);
+        for (const id of new Set([...old.keys(), ...local.keys()])) {
+          const row = merge(old.get(id), local.get(id), result.get(id), path + '/' + id);
+          if (row === undefined) result.delete(id);
+          else result.set(id, row);
+        }
+        return [...result.values()];
+      }
+      return decide(path, c, b) ? b : c;
+    }
+    return merge(base, edited, latest, '');
+  }
+
+  function copyState(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function chooseChange(field, other, mine) {
+    const modal = el('storageConflict');
+    el('changeQuestion').textContent = tr().otherTab;
+    const [group, id, prop] = field.slice(1).split(/[/.]/);
+    const row = state[group]?.find?.(r => r.id === id);
+    const t = tr();
+    const label = group === 'shipping' ? t.shippingTitle
+      : group === 'coupons' ? (row ? formatCouponLabel(row) : t.step2Title)
+      : row?.name || (row ? money(row.price) : t.step1Title);
+    const describe = value => {
+      if (value == null) return t.remove;
+      if (typeof value === 'boolean') return value ? '✓' : '✕';
+      if (typeof value !== 'object') return prop === 'price' ? money(value) : String(value);
+      return group === 'coupons' ? formatCouponLabel(value) : [value.name, money(value.price)].join(' ');
+    };
+    el('changeField').textContent = label;
+    el('keepStored').textContent = '✕  ' + describe(other);
+    el('keepMine').textContent = '✓  ' + describe(mine);
+    modal.returnValue = '';
+    return new Promise(resolve => {
+      modal.addEventListener('close', () => resolve(modal.returnValue === 'mine'), { once: true });
+      modal.showModal();
+    });
+  }
+
+  function makeWriter(key, initial, decode, apply, empty, fits) {
+    let cursor = copyState(initial);
+    let pending = 0;
+    let saved = false;
+    try { saved = localStorage.getItem(key) !== null; } catch {}
+    // Different renderer processes can see cached storage even when the
+    // writer lock has changed hands. Detect sibling commits by revision.
+    let last = null;
+    window.addEventListener('storage', reconcile);
+    function reconcile(event) {
+      if (event.key !== key && event.key !== null) return;
+      if (!event.newValue) { last = null; return; }
+      if (!last || event.newValue !== localStorage.getItem(key)) return;
+      if (pending) {
+        setTimeout(() => reconcile(event), 35);
+        return;
+      }
+      try {
+        const incoming = JSON.parse(event.newValue);
+        const own = last;
+        last = null;
+        if (incoming.revision && incoming.revision !== own.id && incoming.parent === own.parent) {
+          writeChange(own.next, own.base);
+        }
+      } catch { /* Ignore malformed records from earlier versions. */ }
+    }
+    function writeChange(value, undoFrom) {
+      const base = undoFrom || cursor;
+      const next = copyState(value);
+      cursor = next;
+      pending++;
+      async function commitChange() {
+        let accepted = next;
+        try {
+          // Yield to pending storage notifications before reading the shared record.
+          await new Promise(resolve => setTimeout(resolve, 12));
+          const raw = localStorage.getItem(key);
+          const current = raw ? decode(JSON.parse(raw)) : (saved ? empty() : base);
+          const choices = new Map();
+          for (;;) {
+            let question;
+            accepted = mergeChanges(base, next, current || base, (field, other, mine) => {
+              if (!choices.has(field)) question ??= [field, other, mine];
+              return choices.get(field);
+            });
+            if (!question) break;
+            choices.set(question[0], await chooseChange(...question));
+          }
+          if (!fits(accepted)) {
+            accepted = current || base;
+            showToast(tr().maxItemsToast);
+          } else {
+            let stored = accepted;
+            if (!Array.isArray(accepted)) {
+              const parent = raw && JSON.parse(raw)?.revision || '';
+              const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+              last = { parent, id, base, next };
+              stored = { ...accepted, parent, revision: id };
+            }
+            localStorage.setItem(key, JSON.stringify(stored));
+            await new Promise(resolve => setTimeout(resolve, 12));
+            saved = true;
+          }
+        } catch { /* A restricted browser still supports in-memory edits. */ }
+        if (--pending === 0 && JSON.stringify(next) !== JSON.stringify(accepted)) {
+          cursor = copyState(accepted);
+          apply(accepted);
+        }
+      }
+      if (navigator.locks?.request) navigator.locks.request(key, commitChange).catch(() => {
+        if (pending > 0) commitChange();
+      });
+      else commitChange();
+    }
+    return writeChange;
+  }
+
+  const openOwnCart = () => makeWriter(stateStorageKey, state, sanitizeLoadedState, incoming => {
+    state = incoming;
+    syncInputsFromState();
+    renderItems();
+    renderCoupons();
+    renderResults();
+  }, defaultState, row => row.items.length <= Solver.MAX_ITEMS && row.coupons.length <= 30);
+  let writeCart = sharedCart ? saveSharedCart : openOwnCart();
+  function saveState(from) { writeCart(state, from); }
 
   function hideToast() {
     const node = el('toast');
@@ -4544,9 +4749,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       rm.setAttribute('aria-label', `${t.remove} ${item.name || ''} ${money(item.price)}`.trim());
       rm.textContent = '×';
       rm.onclick = () => {
-        state.items.splice(index, 1);
-        undoBackup = null;
-        commit();
+        removeRow('items', index);
       };
       li.append(label, rm);
       list.append(li);
@@ -4614,8 +4817,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       rm.setAttribute('aria-label', t.remove + ' ' + formatCouponLabel(c));
       rm.textContent = '×';
       rm.onclick = () => {
-        state.coupons.splice(index, 1);
-        commit();
+        removeRow('coupons', index);
       };
 
       li.append(toggle, desc, qtyBox, rm);
@@ -4751,8 +4953,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     }
   }
 
-  function commit() {
-    saveState();
+  function commit(from) {
+    saveState(from);
     renderItems();
     renderCoupons();
     renderResults();
@@ -4798,6 +5000,18 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     document.documentElement.lang = code;
     document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
     document.title = t.appTitle;
+    el('sharedCart').hidden = !sharedCart;
+    el('sharedCart').onclick = () => {
+      if (!sharedCart) return;
+      history.replaceState(null, '', location.href.split('#')[0]);
+      sharedCart = false;
+      state = loadInitialState();
+      writeCart = openOwnCart();
+      undoBackup = null;
+      hideToast();
+      syncInputsFromState();
+      translate();
+    };
     languageSelect.options[0].textContent = t.auto;
     languageSelect.value = langChoice || 'auto';
     for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
@@ -4812,7 +5026,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         node.textContent = t[key];
       }
     }
-    el('otherAppsLink').setAttribute('aria-label', t.otherApps);
+    el('moreApps').setAttribute('aria-label', t.otherApps);
     renderPresetChips();
     renderCouponPreview();
     renderItems();
@@ -4829,7 +5043,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     if (location.protocol !== 'file:') {
       const url = new URL(location.href);
       url.searchParams.delete('lang');
-      try { history.replaceState(null, '', url); } catch {}
+      try { history.replaceState(history.state, '', url); } catch {}
     }
     translate();
   };
@@ -4843,7 +5057,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     try { location.replace(location.href.split('#')[0]); } catch { history.go(0); }
   };
   el('resetAllData').onclick = () => {
-    try { localStorage.removeItem(stateStorageKey); } catch {}
+    if (!sharedCart) { try { localStorage.removeItem(stateStorageKey); } catch {} }
     state = defaultState();
     undoBackup = null;
     el('errorBanner').hidden = true;
@@ -4894,7 +5108,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       showToast(tr().maxItemsToast);
       return;
     }
-    const toAdd = parsed.slice(0, room);
+    const toAdd = parsed.slice(0, room).map(it => ({ ...it, id: uniqueItemId() }));
     state.items.push(...toAdd);
     el('bulkInput').value = '';
     undoBackup = null;
@@ -4905,7 +5119,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   el('singleItemForm').onsubmit = event => {
     event.preventDefault();
     const item = Solver.sanitizeItem({
-      id: 'i_' + Date.now().toString(36) + '_' + (state.items.length + 1),
+      id: uniqueItemId(),
       name: el('itemName').value,
       price: el('itemPrice').value
     }, state.items.length + 1);
@@ -4925,18 +5139,24 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     commit();
   };
 
+  function removeRow(group, index) {
+    undoBackup = cloneStateSnapshot(state);
+    state[group].splice(index, 1);
+    undoBackup.applied = cloneStateSnapshot(state);
+    commit();
+    showToast(tr().clearedToast, { withUndo: true });
+  }
+
   function restoreUndo() {
     if (!undoBackup) return;
-    state = {
-      schemaVersion: SCHEMA_VERSION,
-      items: undoBackup.items.map(it => ({ ...it })),
-      coupons: undoBackup.coupons.map(c => ({ ...c })),
-      shipping: { ...undoBackup.shipping }
-    };
+    const applied = undoBackup.applied;
+    const previous = cloneStateSnapshot(undoBackup);
+    state = { schemaVersion: SCHEMA_VERSION,
+      ...mergeChanges(applied, previous, cloneStateSnapshot(state), () => false) };
     undoBackup = null;
     hideToast();
     syncInputsFromState();
-    commit();
+    commit(applied);
   }
 
   el('loadSample').onclick = () => {
@@ -4944,6 +5164,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const sample = Solver.double11Sample();
     state = { schemaVersion: SCHEMA_VERSION, ...sample };
     syncInputsFromState();
+    undoBackup.applied = cloneStateSnapshot(state);
     commit();
     showToast(tr().sampleLoadedToast, { withUndo: true });
   };
@@ -4952,6 +5173,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     if (!state.items.length) return;
     undoBackup = cloneStateSnapshot(state);
     state.items = [];
+    undoBackup.applied = cloneStateSnapshot(state);
     commit();
     showToast(tr().clearedToast, { withUndo: true });
   };

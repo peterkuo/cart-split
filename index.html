@@ -32,7 +32,6 @@
         <span class="meta-line" dir="ltr"><span id="version">v002 · Beta</span> <span class="author-tag">by TaiOne</span></span>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="語言"></select>
         <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -60,6 +59,7 @@
             </div>
           </div>
 
+          <button type="button" id="sharedCart" class="btn-soft" data-text="sharedCart" hidden>分享試算 · 回到我的購物車</button>
           <div class="input-mode-row" role="tablist">
             <button id="modeSingleBtn" type="button" class="mode-btn active" aria-pressed="true" data-text="inputModeSingle">單筆新增</button>
             <button id="modeBulkBtn" type="button" class="mode-btn" aria-pressed="false" data-text="inputModeBulk">批次貼上</button>
@@ -214,6 +214,7 @@
       <h2 id="guide" data-text="help">使用說明</h2>
       <button id="close" class="icon-btn" aria-label="關閉">×</button>
     </form>
+      <select id="language" aria-label="語言"></select>
 
     <section class="help-section">
       <p id="helpIntroText" data-text="helpIntro"></p>
@@ -255,9 +256,17 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-        <a id="otherAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">查看 TaiOne 的其他應用程式 ↗</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">查看 TaiOne 的其他應用程式 ↗</a>
       </div>
     </footer>
+  </dialog>
+  <dialog id="storageConflict" aria-labelledby="changeQuestion">
+    <form method="dialog">
+      <h2 id="changeQuestion"></h2>
+      <p id="changeField" dir="auto"></p>
+      <button type="submit" value="other" id="keepStored" autofocus></button>
+      <button type="submit" value="mine" id="keepMine"></button>
+    </form>
   </dialog>
 </body>
 </html>

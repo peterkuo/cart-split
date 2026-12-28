@@ -4,6 +4,8 @@ const messages = {
   "en": {
     "name": "English",
     "appTitle": "Cart Split",
+    "sharedCart": "Shared cart · Back to my cart",
+    "otherTab": "Another tab changed this entry. Use your edit?",
     "otherApps": "More apps by TaiOne ↗",
     "pastTitle": "Version history",
     "pastCurrent": "Current version",
@@ -113,6 +115,8 @@ const messages = {
   "zh-TW": {
     "name": "繁體中文",
     "appTitle": "拆單算券機",
+    "sharedCart": "分享試算 · 回到我的購物車",
+    "otherTab": "其他分頁已修改此筆，要採用本頁變更嗎？",
     "otherApps": "查看 TaiOne 的其他應用程式 ↗",
     "pastTitle": "歷史版本",
     "pastCurrent": "目前版本",
@@ -171,8 +175,7 @@ const messages = {
     "activeCouponsTitle": "現有折價券",
     "noCoupons": "尚未選券，目前僅依免運門檻計算。",
     "couponRuleAmount": "滿 {min} 折 {val}",
-    "couponRulePercent": "滿 {min} 省 {pct}%",
-    "couponRulePercentFold": "滿 {min} 打 {fold} 折",
+    "couponRulePercent": "滿 {min} 打 {pct} 折",
     "couponRuleCap": "（上限 {cap}）",
     "resultPayable": "總實付",
     "resultSaved": "總共省下",
@@ -223,6 +226,8 @@ const messages = {
   "zh-CN": {
     "name": "简体中文",
     "appTitle": "拆单算券机",
+    "sharedCart": "分享试算 · 返回我的购物车",
+    "otherTab": "其他标签页已修改此项，使用本页更改吗？",
     "otherApps": "查看 TaiOne 的其他应用 ↗",
     "pastTitle": "历史版本",
     "pastCurrent": "当前版本",
@@ -281,8 +286,7 @@ const messages = {
     "activeCouponsTitle": "现有优惠券",
     "noCoupons": "尚未选券，当前仅按包邮门槛计算。",
     "couponRuleAmount": "满 {min} 减 {val}",
-    "couponRulePercent": "满 {min} 省 {pct}%",
-    "couponRulePercentFold": "满 {min} 打 {fold} 折",
+    "couponRulePercent": "满 {min} 打 {pct} 折",
     "couponRuleCap": "（封顶 {cap}）",
     "resultPayable": "总实付",
     "resultSaved": "共节省",
@@ -333,6 +337,8 @@ const messages = {
   "ja": {
     "name": "日本語",
     "appTitle": "注文分割クーポン計算",
+    "sharedCart": "共有カート · 自分のカートに戻る",
+    "otherTab": "別のタブで変更されました。この編集を使いますか？",
     "otherApps": "TaiOne の他のアプリ ↗",
     "pastTitle": "バージョン履歴",
     "pastCurrent": "現在のバージョン",
@@ -442,6 +448,8 @@ const messages = {
   "ko": {
     "name": "한국어",
     "appTitle": "주문 분할 쿠폰 계산기",
+    "sharedCart": "공유 장바구니 · 내 장바구니로",
+    "otherTab": "다른 탭에서 변경했습니다. 이 편집을 적용할까요?",
     "otherApps": "TaiOne의 다른 앱 ↗",
     "pastTitle": "버전 기록",
     "pastCurrent": "현재 버전",
@@ -551,6 +559,8 @@ const messages = {
   "es": {
     "name": "Español",
     "appTitle": "Divisor de Carrito",
+    "sharedCart": "Carrito compartido · Volver a mi carrito",
+    "otherTab": "Otro cambio en otra pestaña. ¿Usar tu edición?",
     "otherApps": "Más apps de TaiOne ↗",
     "pastTitle": "Historial de versiones",
     "pastCurrent": "Versión actual",
@@ -660,6 +670,8 @@ const messages = {
   "pt": {
     "name": "Português",
     "appTitle": "Divisor de Carrinho",
+    "sharedCart": "Carrinho partilhado · Voltar ao meu carrinho",
+    "otherTab": "Outra aba alterou este item. Usar sua edição?",
     "otherApps": "Mais apps de TaiOne ↗",
     "pastTitle": "Histórico de versões",
     "pastCurrent": "Versão atual",
@@ -769,6 +781,8 @@ const messages = {
   "fr": {
     "name": "Français",
     "appTitle": "Répartiteur de Panier",
+    "sharedCart": "Panier partagé · Revenir à mon panier",
+    "otherTab": "Modifié dans un autre onglet. Utiliser votre modification ?",
     "otherApps": "Autres apps TaiOne ↗",
     "pastTitle": "Historique des versions",
     "pastCurrent": "Version actuelle",
@@ -878,6 +892,8 @@ const messages = {
   "de": {
     "name": "Deutsch",
     "appTitle": "Warenkorb-Teiler",
+    "sharedCart": "Geteilter Warenkorb · Zurück zu meinem Warenkorb",
+    "otherTab": "In anderem Tab geändert. Deine Änderung verwenden?",
     "otherApps": "Mehr Apps von TaiOne ↗",
     "pastTitle": "Versionsverlauf",
     "pastCurrent": "Aktuelle Version",
@@ -987,6 +1003,8 @@ const messages = {
   "it": {
     "name": "Italiano",
     "appTitle": "Dividi Carrello",
+    "sharedCart": "Carrello condiviso · Torna al mio carrello",
+    "otherTab": "Modificato in un’altra scheda. Usare la tua modifica?",
     "otherApps": "Altre app di TaiOne ↗",
     "pastTitle": "Cronologia versioni",
     "pastCurrent": "Versione attuale",
@@ -1096,6 +1114,8 @@ const messages = {
   "ru": {
     "name": "Русский",
     "appTitle": "Делитель корзины",
+    "sharedCart": "Общая корзина · Вернуться к своей",
+    "otherTab": "Изменено в другой вкладке. Применить вашу правку?",
     "otherApps": "Другие приложения TaiOne ↗",
     "pastTitle": "История версий",
     "pastCurrent": "Текущая версия",
@@ -1205,6 +1225,8 @@ const messages = {
   "tr": {
     "name": "Türkçe",
     "appTitle": "Sepet Bölücü",
+    "sharedCart": "Paylaşılan sepet · Sepetime dön",
+    "otherTab": "Başka bir sekmede değişti. Düzenlemeniz uygulansın mı?",
     "otherApps": "TaiOne'un diğer uygulamaları ↗",
     "pastTitle": "Sürüm geçmişi",
     "pastCurrent": "Geçerli sürüm",
@@ -1314,6 +1336,8 @@ const messages = {
   "ar": {
     "name": "العربية",
     "appTitle": "مقسّم السلة",
+    "sharedCart": "سلة مشتركة · العودة إلى سلتي",
+    "otherTab": "تغيّر في علامة تبويب أخرى. هل تريد تطبيق تعديلك؟",
     "otherApps": "تطبيقات أخرى من TaiOne ↗",
     "pastTitle": "سجل الإصدارات",
     "pastCurrent": "الإصدار الحالي",
@@ -1423,6 +1447,8 @@ const messages = {
   "hi": {
     "name": "हिन्दी",
     "appTitle": "कार्ट विभाजक",
+    "sharedCart": "साझा कार्ट · मेरे कार्ट पर लौटें",
+    "otherTab": "दूसरे टैब में बदलाव हुआ। अपना बदलाव लागू करें?",
     "otherApps": "TaiOne के अन्य ऐप ↗",
     "pastTitle": "संस्करण इतिहास",
     "pastCurrent": "मौजूदा संस्करण",
@@ -1532,6 +1558,8 @@ const messages = {
   "bn": {
     "name": "বাংলা",
     "appTitle": "কার্ট বিভাজক",
+    "sharedCart": "শেয়ার করা কার্ট · আমার কার্টে ফিরুন",
+    "otherTab": "অন্য ট্যাবে বদলেছে। আপনার পরিবর্তন রাখবেন?",
     "otherApps": "TaiOne-এর অন্য অ্যাপ ↗",
     "pastTitle": "সংস্করণের ইতিহাস",
     "pastCurrent": "বর্তমান সংস্করণ",
@@ -1641,6 +1669,8 @@ const messages = {
   "id": {
     "name": "Bahasa Indonesia",
     "appTitle": "Pemisah Keranjang",
+    "sharedCart": "Keranjang bersama · Kembali ke keranjang saya",
+    "otherTab": "Diubah di tab lain. Terapkan perubahan Anda?",
     "otherApps": "Aplikasi TaiOne lainnya ↗",
     "pastTitle": "Riwayat versi",
     "pastCurrent": "Versi saat ini",
@@ -1750,6 +1780,8 @@ const messages = {
   "vi": {
     "name": "Tiếng Việt",
     "appTitle": "Chia đơn tính mã",
+    "sharedCart": "Giỏ hàng được chia sẻ · Về giỏ hàng của tôi",
+    "otherTab": "Đã đổi ở thẻ khác. Dùng thay đổi của bạn?",
     "otherApps": "Ứng dụng khác của TaiOne ↗",
     "pastTitle": "Lịch sử phiên bản",
     "pastCurrent": "Phiên bản hiện tại",
@@ -1859,6 +1891,8 @@ const messages = {
   "th": {
     "name": "ไทย",
     "appTitle": "คำนวณแยกออร์เดอร์",
+    "sharedCart": "รถเข็นที่แชร์ · กลับรถเข็นของฉัน",
+    "otherTab": "แท็บอื่นแก้ไขแล้ว ใช้การแก้ไขของคุณไหม",
     "otherApps": "แอปอื่นจาก TaiOne ↗",
     "pastTitle": "ประวัติเวอร์ชัน",
     "pastCurrent": "เวอร์ชันปัจจุบัน",

@@ -132,8 +132,22 @@
   // A shared calculation belongs to this navigation entry. It is never a
   // baseline for merging changes into the user's independent local cart.
   let sharedCart = false;
+  function publicCartUrl() {
+    const publicUrl = new URL(location.href);
+    publicUrl.hash = '';
+    publicUrl.searchParams.delete('__launch');
+    return publicUrl.href;
+  }
   function saveSharedCart(cart) {
     const url = new URL(location.href);
+    // The worker's initial launch page calls location.replace(), which
+    // discards history.state. Pin only its cache mode on a shared draft,
+    // never the cart itself. Reload can then open the cached app directly.
+    if (url.protocol !== 'file:' && typeof document !== 'undefined' && document.querySelector('link[rel=manifest]')) {
+      const installed = navigator.standalone ||
+        matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches;
+      url.searchParams.set('__launch', installed ? 'installed' : 'browser');
+    }
     const params = new URLSearchParams(url.hash.slice(1));
     params.delete('state');
     url.hash = params.toString();
@@ -161,6 +175,7 @@
     const restored = sanitizeLoadedState(history.state?.cartSplitDraft);
     if (restored) {
       sharedCart = true;
+      saveSharedCart(restored);
       return restored;
     }
     // 2. Fallback to safe saved storage
@@ -770,7 +785,7 @@
     el('sharedCart').hidden = !sharedCart;
     el('sharedCart').onclick = () => {
       if (!sharedCart) return;
-      history.replaceState(null, '', location.href.split('#')[0]);
+      history.replaceState(null, '', publicCartUrl());
       sharedCart = false;
       state = loadInitialState();
       writeCart = openOwnCart();
@@ -1020,7 +1035,7 @@
   el('sharePlan').onclick = async () => {
     if (!lastResult || lastResult.empty) return;
     const encoded = Solver.encodeState(state);
-    const base = location.href.split('#')[0];
+    const base = publicCartUrl();
     const url = encoded ? base + '#state=' + encoded : base;
     if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
       try {

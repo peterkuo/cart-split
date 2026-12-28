@@ -130,3 +130,21 @@ test('mixed and trailing delimiters preserve every price in order', () => {
   assert.deepEqual(prices('550,250,350 * 2'), [550,250,350,350]);
   assert.deepEqual(prices('550,0,350'), []);
 });
+
+test('a shared history entry reloads directly without the launch redirect and leaves clean links', () => {
+  const functions = source.slice(source.indexOf('  function publicCartUrl('),source.indexOf('  function loadInitialState('));
+  for (const mode of ['browser','installed','file','single']) {
+    const initial = (mode === 'file' ? 'file:///tmp/offline.html' : 'https://example.invalid/cart-split/') + '?lang=zh-TW';
+    const location = {href:initial+'#state=encoded'};
+    const history = {replaceState(value, unused, next){this.state=value;location.href=String(next)}};
+    const context = { URL,URLSearchParams,location,history,document:{querySelector:selector=>selector==='link[rel=manifest]' && mode!=='single'},navigator:{standalone:mode==='installed'},matchMedia:()=>({matches:false}) };
+    runInNewContext(functions,context);
+    const cart = {items:[{price:212},{price:314},{price:125}]};
+    context.saveSharedCart(cart);
+    assert.equal(history.state.cartSplitDraft,cart);
+    assert.equal(new URL(location.href).searchParams.get('__launch'),['single','file'].includes(mode)?null:mode);
+    assert.equal(new URL(location.href).hash,'');
+    assert.equal(context.publicCartUrl(),initial);
+    assert.ok(!location.href.includes('125'));
+  }
+});
